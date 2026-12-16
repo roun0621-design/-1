@@ -443,6 +443,7 @@
     // Data loading
     // ============================================================
     async function loadData() {
+        if (typeof sseSubscribeCompetition === 'function') sseSubscribeCompetition(compId);   // 이 대회의 실시간 신호만
         document.getElementById('refresh-bar').textContent = '새로고침 중...';
         try {
             const res = await fetch(`/api/public/callroom-summary?competition_id=${compId}`);
@@ -531,11 +532,13 @@
     // SSE for real-time updates
     // ============================================================
     // Use common.js SSE — listen for relevant events
-    onSSE('entry_status', () => loadData());
-    onSSE('callroom_complete', () => loadData());
-    onSSE('event_completed', () => loadData());
-    onSSE('event_reverted', () => loadData());
-    onSSE('event_status_changed', () => loadData());
+    //   출석 처리가 몰릴 때(소집 마감 직전) 신호마다 전체를 다시 읽지 않고 모아서 한 번 (2026-12-16)
+    const _reloadSoon = coalesceRefresh(() => loadData(), 400, 600);
+    onSSE('entry_status', () => _reloadSoon());
+    onSSE('callroom_complete', () => _reloadSoon());
+    onSSE('event_completed', () => _reloadSoon());
+    onSSE('event_reverted', () => _reloadSoon());
+    onSSE('event_status_changed', () => _reloadSoon());
     // Phase C: 신기록 승인/거부 시 배너 새로고침
     onSSE('record_break_resolved', () => { try { loadRecordBreaksBanner(); } catch(e) {} });
     // Refresh on SSE reconnect (stale data)

@@ -5,7 +5,9 @@
 const CACHE_NAME = 'pacerise-v203';
 const OFFLINE_URL = '/';
 
-// App shell — version-free paths (actual files are network-first, cache updated on every fetch)
+// App shell — 설치할 때 미리 받아 두는 파일. 서버(lib/assetVersion.js stampSw)가 JS/CSS 주소에 ?v=<파일 해시>를 붙여 내보낸다
+//   → 화면이 쓰는 주소와 같아져, 브라우저가 이미 받은 파일은 다시 내려받지 않는다.
+//   admin.html(1MB)은 뺐다 — 관리자 화면은 서버 없이 할 수 있는 일이 없고, 관중 폰이 배포 때마다 받을 이유가 없다(열면 그때 캐시된다).
 const APP_SHELL = [
     '/',
     '/styles.css',
@@ -14,7 +16,6 @@ const APP_SHELL = [
     '/common.js',
     '/lib/icons.js',
     '/dashboard.html',
-    '/admin.html',
     '/callroom.html',
     '/record.html',
     '/record.js',
@@ -137,14 +138,56 @@ async function getCachedAPIResponse(url) {
 }
 
 // ---- Install: pre-cache app shell ----
+//   파일 하나가 실패해도(404·순간 끊김) 설치는 끝낸다 — addAll 은 하나만 실패해도 전체가 실패해 서비스워커가 아예 안 깔린다.
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(APP_SHELL);
-        })
+        caches.open(CACHE_NAME).then((cache) => Promise.all(APP_SHELL.map(u => cache.add(u).catch(() => {}))))
     );
     self.skipWaiting();
 });
+
+// ─── 화면·정적 파일 (2026-12-16) ─────────────────────────────────────────────
+//   예전엔 APP_SHELL 을 미리 받아 두기만 하고 꺼내 쓰는 곳이 없었다 → 연결이 끊긴 채 새로고침하면(심판 태블릿) 화면이 아예 안 떴다.
+//   · 화면(HTML): 항상 네트워크 먼저 — 받으면 캐시에 넣고, 네트워크가 안 될 때만 캐시본을 준다(옛 화면을 온라인에서 보여 주지 않는다)
+//   · ?v=<해시> 가 붙은 JS/CSS: 주소가 곧 내용 → 캐시 먼저
+//   · 그 밖의 정적 파일(글꼴·아이콘·사전): 네트워크 먼저, 안 되면 캐시
+//   캐시는 CACHE_NAME(자원 전체 해시)별이라 배포하면 새로 만들어지고 옛 것은 activate 가 지운다.
+const PAGE_RE = /^\/(?:[A-Za-z0-9_-]+\.html)?$|^\/e\/[^/]+(?:\/[^/]+)?$/;      // 캐시해도 되는 화면: /, /*.html, /e/<대회 주소>[/입력] — 개인 페이지(/c/<토큰>)는 넣지 않는다
+const STATIC_RE = /\.(?:js|css|woff2?|ttf|png|jpe?g|webp|gif|svg|ico|json)$/i;
+const isHashedAsset = url => /\.(?:js|css)$/i.test(url.pathname) && /^[0-9a-f]{10}$/.test(url.searchParams.get('v') || '');
+const staticKind = (request, url) => {
+    if (request.method !== 'GET' || url.pathname === '/sw.js' || url.pathname.startsWith('/uploads/')) return null;
+    if (request.mode === 'navigate') return PAGE_RE.test(url.pathname) ? 'page' : null;
+    if (!STATIC_RE.test(url.pathname)) return null;
+    return isHashedAsset(url) ? 'hashed' : 'asset';
+};
+const putInCache = (key, response) => caches.open(CACHE_NAME).then(c => c.put(key, response)).catch(() => {});
+const okToCache = r => r && r.status === 200 && r.type === 'basic';
+
+async function serveStatic(event, kind, url) {
+    const request = event.request;
+    const pageKey = url.pathname;                       // 화면은 쿼리(?comp=…)를 뺀 주소로 한 벌만 둔다
+    if (kind === 'hashed') {
+        const hit = await caches.match(request);
+        if (hit) return hit;
+    }
+    try {
+        const response = await fetch(request);
+        if (okToCache(response)) {
+            const copy = response.clone();
+            const bg = putInCache(kind === 'page' ? pageKey : request, copy);
+            if (event.waitUntil) { try { event.waitUntil(bg); } catch (e) {} }
+        }
+        return response;
+    } catch (err) {
+        // 네트워크가 안 된다 — 캐시본으로 (화면은 쿼리 없이, 자원은 같은 주소 → 없으면 버전만 다른 것)
+        const cached = kind === 'page'
+            ? (await caches.match(pageKey)) || (url.pathname.startsWith('/e/') ? await caches.match('/dashboard.html') : null)
+            : (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true }));
+        if (cached) return cached;
+        throw err;
+    }
+}
 
 // ---- Activate: clean old caches ----
 self.addEventListener('activate', (event) => {
@@ -266,6 +309,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // ---- 화면 · 정적 파일 ----
+    const kind = staticKind(event.request, url);
+    if (kind) event.respondWith(serveStatic(event, kind, url));
 });
 
 // ---- Background Sync: replay queued mutations ----
@@ -361,6 +407,24 @@ self.addEventListener('message', (event) => {
         syncQueuedRequests().then(result => {
             event.ports[0]?.postMessage({ success: true });
         });
+    }
+    // 첫 설치 직후 화면이 보내는 목록 — 그 화면이 쓴 파일을 캐시에 넣는다(대부분 브라우저 HTTP 캐시에서 바로 나온다)
+    if (event.data && event.data.type === 'CACHE_URLS' && Array.isArray(event.data.urls)) {
+        const work = caches.open(CACHE_NAME).then(async (cache) => {
+            for (const raw of event.data.urls.slice(0, 80)) {
+                try {
+                    const url = new URL(raw, self.location.origin);
+                    if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/') || url.pathname === '/sw.js') continue;
+                    const isStatic = STATIC_RE.test(url.pathname);
+                    if (!isStatic && !PAGE_RE.test(url.pathname)) continue;
+                    const key = isStatic ? url.pathname + url.search : url.pathname;
+                    if (await cache.match(key)) continue;
+                    const response = await fetch(key);
+                    if (okToCache(response)) await cache.put(key, response);
+                } catch (e) {}
+            }
+        });
+        if (event.waitUntil) { try { event.waitUntil(work); } catch (e) {} }
     }
     if (event.data && event.data.type === 'GET_QUEUE_STATUS') {
         getQueuedRequests().then(queued => {

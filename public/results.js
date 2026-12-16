@@ -44,12 +44,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderResultsMatrix();
         if (rSelectedEvent && rSelectedHeatId) await loadResultsData();
     });
-    onSSE('result_update', async () => {
-        if (rSelectedEvent && rSelectedHeatId) await loadResultsData();
-    });
-    onSSE('height_update', async () => {
-        if (rSelectedEvent && rSelectedHeatId) await loadResultsData();
-    });
+    //   (2026-12-16) 보고 있는 종목의 신호에만, 연달아 와도 모아서 한 번 — 예전 코드는 대회 안 어느 조의 저장이든 보고 있는 결과를 다시 읽었다
+    const _reloadResults = coalesceRefresh(async () => { if (rSelectedEvent && rSelectedHeatId) await loadResultsData(); }, 200, 600);
+    const _sigForShown = data => {
+        if (!rSelectedEvent || !rSelectedHeatId) return false;
+        if (data && data.event_id != null) return String(data.event_id) === String(rSelectedEvent.id);
+        if (data && data.heat_id != null && rSelectedHeatId !== '__all__') return String(data.heat_id) === String(rSelectedHeatId);
+        return true;      // 전체 조 보기이거나 어느 조인지 모르는 신호
+    };
+    onSSE('result_update', (data) => { if (_sigForShown(data)) _reloadResults(); });
+    onSSE('height_update', (data) => { if (_sigForShown(data)) _reloadResults(); });
     onSSE('combined_update', async () => {
         if (rSelectedEvent && rSelectedEvent.category === 'combined') await loadResultsData();
     });

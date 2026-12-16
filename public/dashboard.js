@@ -654,20 +654,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadData();
 
     // SSE listeners
+    //   종목 목록 다시 읽기는 신호마다 하지 않고 모아서 한 번 — 보고 있는 조의 LIVE 결과·명단은 예전처럼 바로 갱신한다.
+    //   · 상태가 바뀌는 신호(소집 완료 · 경기 시작/완료/되돌림): 0.3~1.2초 안에, 바뀌는 것만 다시 읽는다(종목 · 소집 완료 · 시간표 = API 3개)
+    //   · 기록 저장 신호: 종목 상태가 바뀌면 위 신호가 따로 오므로 급하지 않다 → 15~25초에 한 번
+    //   · 조 편성 · 페이싱 변경: 전부 다시 읽는다(API 6개)
+    //   경기장 와이파이처럼 관중 수백 명이 IP 하나를 같이 쓰는 곳에서, 화면이 스스로 부르는 요청이 요청 한도를 채우지 않게 하려는 것.
+    const _reload = coalesceRefresh(f => loadData({ light: !f.full }), 300, 900);
+    const reloadSoon = () => _reload();
+    const reloadFull = () => _reload({ flags: { full: true } });
+    const reloadLazy = () => _reload({ minMs: 15000, jitterMs: 10000 });
+    onSSE('competition_status', () => reloadFull());     // 대회 종료 · 재개
     onSSE('callroom_complete', async (data) => {
         if (_rosterModalEventId && data.event_id === _rosterModalEventId) {
             await loadRosterModalData(_rosterModalEventId);
         }
-        await loadData();
+        reloadSoon();
     });
-    onSSE('event_completed', async () => { await loadData(); });
-    onSSE('event_reverted', async () => { await loadData(); });
-    onSSE('event_status_changed', async () => { await loadData(); });
+    onSSE('event_completed', () => reloadSoon());
+    onSSE('event_reverted', () => reloadSoon());
+    onSSE('event_status_changed', () => reloadSoon());
     onSSE('result_update', async (data) => {
         // Refresh live result if viewing this event
         if (_liveEventId && _liveHeatId === data.heat_id) await refreshLiveResult();
-        // Also refresh data to update button states
-        await loadData();
+        // Also refresh data to update button states — 종목 상태가 바뀌면 event_status_changed 가 따로 온다
+        reloadLazy();
     });
     onSSE('height_update', async (data) => {
         if (_liveEventId && _liveHeatId === data.heat_id) await refreshLiveResult();
@@ -678,15 +688,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     onSSE('wind_update', async (data) => {
         if (_liveEventId && _liveHeatId === data.heat_id) await refreshLiveResult();
     });
-    onSSE('pacing_update', async () => {
-        await loadData();
-    });
+    onSSE('pacing_update', () => reloadFull());
     // Auto-refresh roster modal when heats change
     onSSE('heat_update', async (data) => {
         if (_rosterModalEventId && data.event_id === _rosterModalEventId) {
             await loadRosterModalData(_rosterModalEventId);
         }
-        await loadData();
+        reloadFull();
     });
     onSSE('entry_status', async (data) => {
         if (_rosterModalEventId && data.event_id === _rosterModalEventId) {
@@ -695,8 +703,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 });
 
-async function loadData() {
+let _dashLoadedOnce = false;
+/** opts.light: 실시간 신호로 인한 새로고침 — 경기 중에 바뀌는 것(종목 상태 · 소집 완료 · 시간표)만 다시 읽고, 대회 정보 · 페이싱 · 종목별 시각은 처음 읽은 것을 쓴다 */
+async function loadData(opts) {
+    const light = !!(opts && opts.light) && _dashLoadedOnce;
     const compId = getCompetitionId();
+    if (typeof sseSubscribeCompetition === 'function') sseSubscribeCompetition(compId);   // 이 대회의 실시간 신호만 받는다
     _loadSortMode();
     try {
         allEvents = await API.getAllEvents(compId);
@@ -706,12 +718,12 @@ async function loadData() {
         throw e;
     }
     try {
-        const cs = await API.getCallroomStatus();
+        const cs = await API.getCallroomStatus(compId);   // 이 대회의 소집 완료 종목 전부 (예전엔 모든 대회 통틀어 최근 50건)
         callroomCompletedIds = new Set(cs.completed_event_ids);
     } catch (e) {}
     // Load competition info (video URL + mode)
     let _compMode = 'operation';
-    try {
+    if (!light) try {
         const comp = await API.getCompetition(compId);
         _compVideoUrl = comp.video_url || '';
         _compMode = comp.mode || 'operation';
@@ -719,7 +731,7 @@ async function loadData() {
         _isDisplayMode = comp.mode === 'display';
     } catch(e) { _compVideoUrl = ''; _isDisplayMode = false; }
     // Load display roster if display mode
-    if (_isDisplayMode) {
+    if (!light && _isDisplayMode) {
         try {
             _displayRoster = await fetch('/api/display/roster/' + compId).then(r => r.json());
         } catch(e) { _displayRoster = []; }
@@ -729,7 +741,7 @@ async function loadData() {
     //    노출 대회는 관리자에서 mode='display' 로 명시하면 위 라인에서 이미 잡힌다.
     //    (mode 가 명시적으로 operation 이 아닌 레거시 대회만 부 기반 자동 노출 유지)
     _hasDivisions = allEvents.some(e => !e.parent_event_id && e.division && String(e.division).trim());
-    if (!_isDisplayMode && _compMode !== 'operation') {
+    if (!light && !_isDisplayMode && _compMode !== 'operation') {
         const hasDivisions = _hasDivisions;
         if (hasDivisions) {
             _isDisplayMode = true;
@@ -739,13 +751,13 @@ async function loadData() {
         }
     }
     // Load pacing configs for W/L Target (supports gender-separated keys like "800m (남)")
-    try {
+    if (!light) try {
         const pConfigs = await API.getPublicPacing(compId);
         _pacingMap = {};
         pConfigs.forEach(cfg => { _pacingMap[cfg.event_name] = cfg; });
     } catch(e) { _pacingMap = {}; }
     // Load timetable schedule for time badges
-    try {
+    if (!light) try {
         const sched = await fetch('/api/timetable/' + compId + '/event-schedule').then(r => r.json());
         _scheduleMap = sched || {};
     } catch(e) { _scheduleMap = {}; }
@@ -754,9 +766,10 @@ async function loadData() {
         const tt = await fetch('/api/timetable/' + compId).then(r => r.json());
         _timetableFull = tt || { days: {}, start_date: null };
     } catch(e) { _timetableFull = { days: {}, start_date: null }; }
+    _dashLoadedOnce = true;
     renderCompVideoButton();
     // 대회별 공지 팝업: [공지] 버튼 표시 + 진입 시 자동 노출 (common.js)
-    if (typeof initCompNoticePopup === 'function') initCompNoticePopup();
+    if (!light && typeof initCompNoticePopup === 'function') initCompNoticePopup();
     renderHeroSchedule();
     // Render division filter tabs when events have divisions (regardless of mode setting)
     renderDivisionTabs();

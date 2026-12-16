@@ -305,9 +305,20 @@ app.use((req, res, next) => {
     }
     next();
 });
+// 한도는 IP 별로 세되, 확인된 운영키·관리자 키로 오는 요청은 키별로 따로 센다 (2026-12-16).
+//   경기장 와이파이·통신사 NAT 에서는 관중 수백 명과 심판이 IP 하나를 같이 쓴다 — 관중의 조회가 한도를 채우면
+//   같은 IP 의 심판 기록 저장까지 '요청이 너무 많습니다'로 막혔다. 키가 확인된 요청(심판·운영진)은 관중과 묶이지 않는다.
+//   '확인된 키' = 이 서버가 뜬 뒤 실제 권한 검사를 한 번이라도 통과한 키(lib/keyMemo.js isVerified, bcrypt 를 돌리지 않는다).
+//   아무 값이나 헤더에 넣어서는 따로 세어지지 않는다 → 한도를 피하는 길이 되지 않는다.
+const { ipKeyGenerator } = rateLimit;      // IPv6 는 /56 단위로 묶는다(주소를 바꿔 가며 한도를 피하지 못하게)
 app.use(rateLimit({
     windowMs: 60 * 1000,   // 1분
-    max: parseInt(process.env.RATE_LIMIT_MAX || '3000', 10),  // IP당 분당 한도(기본 3000, 부하측정 시 env로 상향)
+    max: parseInt(process.env.RATE_LIMIT_MAX || '3000', 10),  // IP당(확인된 키는 키당) 분당 한도(기본 3000, 부하측정 시 env로 상향)
+    keyGenerator: (req) => {
+        const k = req.headers['x-admin-key'];
+        if (typeof k === 'string' && KeyMemo.isVerified(k)) return 'key:' + KeyMemo.fingerprint(k);
+        return ipKeyGenerator(req.ip || '');
+    },
     message: { error: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.' }
 }));
 // 인증 API는 더 엄격하게 제한 (무차별 대입 방지)
@@ -627,13 +638,13 @@ function isIOSAppShell(req) {
 }
 // 캐시 버전 자동화: HTML 의 ?v= 와 sw.js 의 CACHE_NAME 을 파일 해시로 바꿔 내보낸다 (손으로 올리던 번호는 이제 의미 없음)
 const assetVersion = require('./lib/assetVersion').create(path.join(__dirname, 'public'));
-function sendStampedHtml(res, file, next) {
-    fs.readFile(path.join(__dirname, 'public', file), 'utf8', (err, html) => {
-        if (err) return next ? next() : res.status(404).end();
-        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.type('html').send(assetVersion.stampHtml(html));
-    });
+function sendStampedHtml(res, file, next, variant, transform) {
+    const html = assetVersion.stampedHtmlFile(file, variant, transform);   // 메모리에 둔 스탬프본 — 파일·참조 자원이 바뀌면 다시 만든다
+    if (html == null) return next ? next() : res.status(404).end();
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.type('html').send(html);
 }
+const _stripPwaShell = html => html.replace(/<!--PWASHELL-STRIP-->[\s\S]*?<!--\/PWASHELL-STRIP-->/g, '');
 app.get('/sw.js', (req, res, next) => {
     fs.readFile(path.join(__dirname, 'public', 'sw.js'), 'utf8', (err, js) => {
         if (err) return next();
@@ -644,14 +655,8 @@ app.get('/sw.js', (req, res, next) => {
 app.get(/^\/(?:[A-Za-z0-9_-]+\.html)?$/, (req, res, next) => {
     const file = req.path === '/' ? 'index.html' : req.path.slice(1);
     if (file === 'open.html') return next();      // 아래 iOS 우회 라우트가 처리
-    const p = path.join(__dirname, 'public', file);
-    fs.readFile(p, 'utf8', (err, html) => {
-        if (err) return next();
-        let out = html;
-        if (file === 'index.html' && isIOSAppShell(req)) out = out.replace(/<!--PWASHELL-STRIP-->[\s\S]*?<!--\/PWASHELL-STRIP-->/g, '');
-        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.type('html').send(assetVersion.stampHtml(out));
-    });
+    if (file === 'index.html' && isIOSAppShell(req)) return sendStampedHtml(res, file, next, 'ios', _stripPwaShell);
+    sendStampedHtml(res, file, next);
 });
 // open.html 은 Android intent 리다이렉트 전용 → iOS 앱에서는 홈으로 우회
 app.get('/open.html', (req, res, next) => {
@@ -672,12 +677,24 @@ app.get('/manifest.json', (req, res) => {
         res.set('Cache-Control', 'no-cache'); res.type('application/manifest+json').send(JSON.stringify(base));
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
-app.use(express.static(path.join(__dirname, 'public'), {
-    etag: false,
+// 정적 파일 캐시 (2026-12-16) — 예전엔 JS/CSS 를 전부 no-store · ETag 없음으로 내보내, 화면을 열 때마다 통째로 다시 받았다
+//   (대시보드 한 번에 gzip 240KB · 요청 18개 — 경기장 LTE 에서 관중이 화면을 옮길 때마다).
+//   HTML 이 자원 주소에 파일 해시를 붙여 내보내므로(lib/assetVersion.js), 주소의 ?v= 가 지금 파일 해시와 같으면 내용이 바뀔 수 없다 → 1년 immutable.
+//   ?v= 가 없거나 옛 해시면 no-cache + ETag — 매번 물어보되 안 바뀌었으면 304(본문 없음). 어느 쪽도 옛 파일을 보여 주지 않는다.
+//   글꼴은 30일, 아이콘·브랜드 그림은 1시간. /uploads(관리자가 같은 이름으로 다시 올림)와 HTML 은 예전 그대로.
+const PUBLIC_DIR = path.join(__dirname, 'public');
+app.use(express.static(PUBLIC_DIR, {
     setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.js') || filePath.endsWith('.css') || filePath.endsWith('.html')) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        if (/\.html$/i.test(filePath)) return res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        const rel = path.relative(PUBLIC_DIR, filePath);
+        if (/\.(?:js|css)$/i.test(filePath)) {
+            const v = res.req && res.req.query ? res.req.query.v : null;
+            return res.setHeader('Cache-Control', assetVersion.isCurrentVersion(rel, v) ? 'public, max-age=31536000, immutable' : 'no-cache');
         }
+        if (/\.json$/i.test(filePath)) return res.setHeader('Cache-Control', 'no-cache');     // 번역 사전 등 — ETag 로 304
+        if (rel.split(path.sep)[0] === 'uploads') return;
+        if (/\.(?:woff2?|ttf|otf)$/i.test(filePath)) return res.setHeader('Cache-Control', 'public, max-age=2592000');
+        if (/\.(?:png|jpe?g|webp|gif|svg|ico)$/i.test(filePath)) return res.setHeader('Cache-Control', 'public, max-age=3600');
     }
 }));
 
@@ -2208,6 +2225,8 @@ const ADMIN_ID = () => getConfigKey('admin_id', 'admin');
 // (2026-09 결정) 키는 bcrypt 해시로 저장한다. 요청마다 해시를 비교하면 느리므로(기록 입력 경로) 한 번 확인된 평문 키는
 //   메모리에 기억해 둔다(_opKeyVerified). 캐시를 다시 읽으면(발급·삭제·1분 주기) 기억도 지운다.
 //   캐시 형태: _opKeyRows = [{ id, key_value(해시), key_prefix, key_hint, judge_name, can_manage, active }]
+// bcrypt 확인 결과 기억 — 같은 (키, 해시) 쌍은 한 번만 계산한다 (lib/keyMemo.js). 요청마다 bcrypt 를 돌리면 기록 입력 한 건이 서버를 100ms 넘게 멈춘다.
+const KeyMemo = require('./lib/keyMemo').create();
 const OPKEY_BCRYPT_COST = 8;          // 심판 키는 짧은 편이라 10 보다 낮춰 첫 확인을 빠르게 (약 15ms)
 const _opKeyPrefix = k => String(k || '').slice(0, 3);
 const _opKeyHint = k => { const t = String(k || ''); return t.length <= 2 ? '••••' : t.slice(0, 2) + '•'.repeat(Math.max(4, t.length - 2)); };
@@ -2226,7 +2245,7 @@ function _opKeyLookup(key) {
         if (Number(r.organization_id || 1) !== _org) continue;
         if (_opKeyIsHash(r.key_value)) {
             if (r.key_prefix && r.key_prefix !== pre) continue;
-            try { if (bcrypt.compareSync(key, r.key_value)) { _opKeyVerified.set(key, r); return r; } } catch (e) {}
+            if (KeyMemo.match(key, r.key_value)) { _opKeyVerified.set(key, r); return r; }
         } else if (r.key_value === key) { _opKeyVerified.set(key, r); return r; }     // 아직 해시되지 않은 옛 행
     }
     return null;
@@ -2278,7 +2297,7 @@ function isDefaultOperationKey(key) {
     if (!stored || !key) return false;
     if (!_opKeyIsHash(stored)) return key === stored;                       // 아직 해시되지 않은 값
     if (_defaultOpVerified.key === key) return true;
-    try { if (bcrypt.compareSync(key, stored)) { _defaultOpVerified.key = key; return true; } } catch (e) {}
+    if (KeyMemo.match(key, stored)) { _defaultOpVerified.key = key; return true; }
     return false;
 }
 function setDefaultOperationKey(plain) {
@@ -2297,7 +2316,7 @@ function isOperationKey(key) {
     const _b = _bridgeOf(key); if (_b) return ['admin', 'manager', 'operator'].includes(_b.role);
     if (typeof key === 'string' && key.startsWith('jwtb:')) return false; // 만료/위조 브리지 토큰
     if (isDefaultOperationKey(key)) return true;
-    if (bcrypt.compareSync(key, ACCESS_KEYS.adminHash)) return true;
+    if (KeyMemo.match(key, ACCESS_KEYS.adminHash)) return true;
     return _opKeyCache.has(key);
 }
 
@@ -2316,7 +2335,7 @@ function isAdminKey(key) {
     if (!key) return false;
     const _b = _bridgeOf(key); if (_b) return _b.role === 'admin';
     if (typeof key === 'string' && key.startsWith('jwtb:')) return false; // 만료/위조 브리지 토큰
-    return bcrypt.compareSync(key, ACCESS_KEYS.adminHash);
+    return KeyMemo.match(key, ACCESS_KEYS.adminHash);
 }
 function isAdminOrManager(key) {
     const _b = _bridgeOf(key); if (_b) return _b.role === 'admin' || _b.role === 'manager';
@@ -2393,7 +2412,7 @@ async function verifyJudgeLogin(judgeName, key) {
     // 관리자 자격증명이 입력된 경우엔 즉시 reject (operation_key 테이블 조회조차 하지 않음)
     // ─────────────────────────────────────────────────────────────
     try {
-        if (judgeName === ADMIN_ID() || (ACCESS_KEYS && ACCESS_KEYS.adminHash && bcrypt.compareSync(String(key || ''), ACCESS_KEYS.adminHash))) {
+        if (judgeName === ADMIN_ID() || (ACCESS_KEYS && ACCESS_KEYS.adminHash && KeyMemo.match(String(key || ''), ACCESS_KEYS.adminHash))) {
             // admin id 가 들어왔거나, admin password 가 입력된 경우 — 운영진 로그인 거부
             // (정상 admin 은 /api/auth/login 으로 가야 함)
             return null;
@@ -2402,32 +2421,52 @@ async function verifyJudgeLogin(judgeName, key) {
 
     // Judge login: judge_name + key_value 둘 다 일치해야 통과
     const cands = await db.all('SELECT * FROM operation_key WHERE judge_name=? AND active=1', judgeName);
-    const dbKey = cands.find(r => _opKeyIsHash(r.key_value) ? (r.key_prefix === _opKeyPrefix(key) || !r.key_prefix) && bcrypt.compareSync(String(key || ''), r.key_value) : r.key_value === key);
+    const dbKey = cands.find(r => _opKeyIsHash(r.key_value) ? (r.key_prefix === _opKeyPrefix(key) || !r.key_prefix) && KeyMemo.match(String(key || ''), r.key_value) : r.key_value === key);
     if (dbKey) { _opKeyVerified.set(key, dbKey); return { role: dbKey.can_manage ? 'admin' : 'operation', judge_name: dbKey.judge_name }; }
     return null;
 }
 
 // ---- SSE + WebSocket broadcast ----
+//   (2026-12-16) 신호가 어느 대회의 일인지 알아내 competition_id 를 붙이고, 대회를 구독한 화면(/api/sse?competition_id=)에는 그 대회 것만 보낸다.
+//   예전엔 모든 신호를 모든 화면에 보냈고, 대시보드는 신호마다 API 6개를 다시 불렀다 — 심판이 기록 하나를 저장하면
+//   다른 대회를 보는 관중까지 전부 서버를 다시 두드렸다(관중 500명 = 저장 한 건에 요청 3,000개).
+//   구독하지 않은 화면(관리자·옛 화면)과 대회를 알 수 없는 신호는 예전처럼 전부 받는다.
 let sseClients = [];
-function broadcastSSE(eventType, data) {
-    const msg = `event: ${eventType}\ndata: ${JSON.stringify(data)}\n\n`;
+function _sseSend(eventType, data, comp) {
+    const payload = (comp && data && typeof data === 'object' && !Array.isArray(data) && data.competition_id == null) ? { ...data, competition_id: comp } : data;
+    const msg = `event: ${eventType}\ndata: ${JSON.stringify(payload)}\n\n`;
     sseClients = sseClients.filter(c => {
+        if (comp && c._compId && c._compId !== Number(comp)) return true;      // 다른 대회를 보는 화면 — 보내지 않고 연결은 유지
         try { c.write(msg); return true; }
         catch { return false; }
     });
+}
+function broadcastSSE(eventType, data) {
+    const known = _wsCompKnown(data);
+    if (known !== undefined) _sseSend(eventType, data, known);                 // 대회를 이미 안다(또는 알 길이 없다) → 바로 보낸다
+    else _wsCompOf(data).then(comp => _sseSend(eventType, data, comp), () => _sseSend(eventType, data, null));
     // Also forward to WebSocket scoreboard clients — 구독한 대회의 것만 (예전엔 모든 대회의 모든 변경을 모든 오버레이에 보내
     // 오버레이마다 8번의 DB 조회를 되풀이하게 했다). 대회를 알 수 없는 이벤트는 전체 전송(예전과 같음).
     if (typeof wsClients !== 'undefined' && ['result_update', 'wind_update', 'height_update', 'event_status_changed', 'event_completed', 'heat_update', 'entry_status', 'callroom_complete'].includes(eventType)) {
         _wsForward(eventType, data).catch(() => {});
     }
 }
-const _wsCompCache = new Map();      // 'e:<event_id>' | 'h:<heat_id>' → competition_id
-async function _wsCompOf(data) {
-    if (!data) return null;
+const _wsCompCache = new Map();      // 'e:<event_id>' | 'h:<heat_id>' → { comp, at }
+const WS_COMP_TTL_MS = 60 * 1000;    // SQLite 는 지운 행의 id 를 다시 쓸 수 있다 → 오래 믿지 않는다
+const _wsCompKey = data => (data && typeof data === 'object') ? (data.event_id ? 'e:' + data.event_id : data.heat_id ? 'h:' + data.heat_id : null) : null;
+/** DB 를 묻지 않고 알 수 있으면 대회 id(또는 null = 알 길 없음), 물어봐야 하면 undefined */
+function _wsCompKnown(data) {
+    if (!data || typeof data !== 'object') return null;
     if (data.competition_id) return Number(data.competition_id);
-    const key = data.event_id ? 'e:' + data.event_id : data.heat_id ? 'h:' + data.heat_id : null;
+    const key = _wsCompKey(data);
     if (!key) return null;
-    if (_wsCompCache.has(key)) return _wsCompCache.get(key);
+    const hit = _wsCompCache.get(key);
+    return (hit && Date.now() - hit.at < WS_COMP_TTL_MS) ? hit.comp : undefined;
+}
+async function _wsCompOf(data) {
+    const known = _wsCompKnown(data);
+    if (known !== undefined) return known;
+    const key = _wsCompKey(data);
     let comp = null;
     try {
         const row = data.event_id ? await db.get('SELECT competition_id FROM event WHERE id=?', data.event_id)
@@ -2435,7 +2474,7 @@ async function _wsCompOf(data) {
         comp = row ? row.competition_id : null;
     } catch (e) { comp = null; }
     if (_wsCompCache.size > 5000) _wsCompCache.clear();
-    _wsCompCache.set(key, comp);
+    _wsCompCache.set(key, { comp, at: Date.now() });
     return comp;
 }
 async function _wsForward(eventType, data) {
@@ -3323,8 +3362,12 @@ require('./lib/routes/relay_members')(app, { db, orderByBibSql });
 // SSE
 // ============================================================
 app.get('/api/sse', (req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'Access-Control-Allow-Origin': '*' });
+    // no-transform: 압축 미들웨어가 이 응답을 건드리지 않게 한다. 압축은 출력을 모아 두었다가 내보내므로, 압축이 걸리면
+    //   신호가 버퍼에 갇혀 브라우저에 도착하지 않는다(브라우저는 늘 gzip 을 요청한다 — 2026-12-16 실측: 저장 24건에 도착 0건).
+    // X-Accel-Buffering: no — 앞단 nginx 도 이 응답은 모으지 말고 바로 넘기게 한다.
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': '*' });
     res.write('event: connected\ndata: {}\n\n');
+    res._compId = parseInt(req.query.competition_id, 10) || null;     // 대회 구독 — 그 대회의 신호만 받는다 (없으면 전부)
     sseClients.push(res);
     // Keep-alive heartbeat every 30s to prevent proxy timeouts
     const heartbeat = setInterval(() => { try { res.write(':heartbeat\n\n'); } catch(e) { clearInterval(heartbeat); } }, 30000);
@@ -3340,8 +3383,14 @@ app.get('/api/public/events', async (req, res) => {
     if (!compId) return res.status(400).json({ error: 'competition_id 필요' });
     res.json(await db.all("SELECT * FROM event WHERE competition_id=? AND parent_event_id IS NULL ORDER BY sort_order, id", compId));
 });
+//   competition_id 를 주면 그 대회 것만, 개수 제한 없이 (2026-12-16) — 예전엔 모든 대회를 통틀어 최근 50건만 돌려줘,
+//   종목이 50개를 넘는 대회나 두 대회가 같은 날 열리면 먼저 소집을 마친 종목이 대시보드에서 '소집 완료' 표시를 잃었다.
+//   감사 로그 전체를 LIKE 로 훑던 것도 대회 인덱스(idx_audit_log_comp)로 좁혀진다. competition_id 없이 부르면 예전 그대로.
 app.get('/api/public/callroom-status', async (req, res) => {
-    const logs = await db.all("SELECT * FROM audit_log WHERE table_name='event' AND new_values LIKE '%callroom_complete%' ORDER BY created_at DESC LIMIT 50");
+    const compId = parseInt(req.query.competition_id, 10);
+    const logs = compId
+        ? await db.all("SELECT record_id, new_values FROM audit_log WHERE competition_id=? AND table_name='event' AND new_values LIKE '%callroom_complete%' ORDER BY created_at DESC", compId)
+        : await db.all("SELECT * FROM audit_log WHERE table_name='event' AND new_values LIKE '%callroom_complete%' ORDER BY created_at DESC LIMIT 50");
     const completedIds = new Set();
     logs.forEach(l => { try { const nv = JSON.parse(l.new_values); if (nv && nv.action === 'callroom_complete') completedIds.add(l.record_id); } catch {} });
     res.json({ completed_event_ids: Array.from(completedIds) });
@@ -3354,18 +3403,33 @@ app.get('/api/public/callroom-summary', async (req, res) => {
 
     const events = await db.all("SELECT * FROM event WHERE competition_id=? AND parent_event_id IS NULL ORDER BY sort_order, id", compId);
 
-    const result = await Promise.all(events.map(async evt => {
-        const heats = await db.all('SELECT * FROM heat WHERE event_id=? ORDER BY heat_number', evt.id);
+    // 조 · 조별 명단을 대회 단위로 한 번씩만 읽는다 — 소집 모니터가 30초마다 부르는데, 종목·조마다 따로 물어 큰 대회에서 질의 650번이었다
+    const heatsByEvent = new Map(), entriesByHeat = new Map();
+    for (const h of await db.all('SELECT h.* FROM heat h JOIN event e ON e.id=h.event_id WHERE e.competition_id=? AND e.parent_event_id IS NULL ORDER BY h.event_id, h.heat_number', compId)) {
+        const k = Number(h.event_id);
+        if (!heatsByEvent.has(k)) heatsByEvent.set(k, []);
+        heatsByEvent.get(k).push(h);
+    }
+    for (const r of await db.all(`
+        SELECT he.heat_id, ee.status, a.name, a.bib_number, a.team, he.lane_number, he.sub_group
+        FROM heat_entry he
+        JOIN heat h ON h.id = he.heat_id
+        JOIN event e ON e.id = h.event_id
+        JOIN event_entry ee ON ee.id = he.event_entry_id
+        JOIN athlete a ON a.id = ee.athlete_id
+        WHERE e.competition_id = ? AND e.parent_event_id IS NULL
+        ORDER BY he.heat_id, he.lane_number, he.id
+    `, compId)) {
+        const k = Number(r.heat_id);
+        if (!entriesByHeat.has(k)) entriesByHeat.set(k, []);
+        entriesByHeat.get(k).push(r);
+    }
+
+    const result = events.map(evt => {
+        const heats = heatsByEvent.get(Number(evt.id)) || [];
         let totalEntries = 0, checkedIn = 0, noShow = 0;
-        const heatDetails = await Promise.all(heats.map(async h => {
-            const entries = await db.all(`
-                SELECT ee.status, a.name, a.bib_number, a.team, he.lane_number, he.sub_group
-                FROM heat_entry he
-                JOIN event_entry ee ON ee.id = he.event_entry_id
-                JOIN athlete a ON a.id = ee.athlete_id
-                WHERE he.heat_id = ?
-                ORDER BY he.lane_number
-            `, h.id);
+        const heatDetails = heats.map(h => {
+            const entries = entriesByHeat.get(Number(h.id)) || [];
             const hCIn = entries.filter(e => e.status === 'checked_in').length;
             const hNS = entries.filter(e => e.status === 'no_show').length;
             totalEntries += entries.length;
@@ -3383,7 +3447,7 @@ app.get('/api/public/callroom-summary', async (req, res) => {
                     lane: e.lane_number, group: e.sub_group, status: e.status
                 }))
             };
-        }));
+        });
         return {
             event_id: evt.id,
             name: evt.name,
@@ -3397,7 +3461,7 @@ app.get('/api/public/callroom-summary', async (req, res) => {
             pending: totalEntries - checkedIn - noShow,
             heats: heatDetails
         };
-    }));
+    });
     res.json(result);
 });
 
@@ -6355,7 +6419,7 @@ function externalApiAuth(req, res, next) {
             const candidates = await db.all('SELECT * FROM external_api_key WHERE key_prefix=?', prefix);
             let matched = null;
             for (const c of candidates) {
-                if (await bcrypt.compare(plainKey, c.key_hash)) { matched = c; break; }     // 비동기 — 기록 입력 요청을 막지 않게
+                if (await KeyMemo.matchAsync(plainKey, c.key_hash)) { matched = c; break; }     // 한 번 확인한 키는 기억 — 전광판 업체가 분당 수십 번 부를 때마다 bcrypt 를 돌리지 않게
             }
             if (!matched) {
                 return res.status(403).json({ success: false, error_code: 'INVALID_API_KEY', message: '유효하지 않은 API 키입니다.' });

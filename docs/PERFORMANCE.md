@@ -78,3 +78,43 @@ p50/p95/p99/max latency와 데드락 발생 건수를 측정(기본 동시성 50
 > 무에러로 처리하고 동시접속 200에서 p95 50ms 이하를 유지한다. 운영 환경은
 > PostgreSQL 커넥션 풀·WebSocket 실시간 전송·레이트리밋 보호·무중단 배포(자동 롤백)로
 > 다수 동시접속 운영에 대비되어 있다.
+
+---
+
+## 6. 2026-12-16 점검 — 정적 파일 · 키 검사 · N+1 · 실시간 신호
+
+§4 의 부하 측정은 '조회 처리량'만 본 것이다. 실제 대회에서 느려지는 길을 따로 쟀다. 측정 환경: 로컬 맥 · SQLite · 가상 대회(선수 2,400 · 종목 230 · 기록 7,320, `scripts/perf/seed_big.js`). 운영(EC2 · PostgreSQL)은 bcrypt 와 질의 왕복이 더 느리므로 차이가 더 크다.
+
+| 무엇 | 전 | 후 | 어떻게 |
+|---|---|---|---|
+| 대시보드 다시 열기(정적 파일) | 요청 18개 · 239KB | 요청 4개 · 24KB | `?v=<해시>` JS/CSS 는 1년 immutable, 그 밖은 ETag 304 (`server.js` 정적 파일 캐시) |
+| 첫 방문 | 화면을 두 번 읽음(1~3초 뒤 통째 새로고침) + 미리 받기 ≈ 1MB | 한 번 · 413KB | 서비스워커 첫 설치 때 새로고침 안 함, 미리 받기를 해시 주소로(화면이 받은 파일과 같은 주소), `admin.html` 제외 |
+| 연결 끊긴 채 새로고침 | 화면이 안 뜸 | 뜸(대시보드 · 기록 입력 확인) | 서비스워커가 화면·정적 파일을 캐시에서 꺼내 준다(화면은 늘 네트워크 먼저) |
+| 심판 기록 저장 1건 | 115ms (서버 전체가 그동안 멈춤) | 0.9ms | 키 검사가 요청마다 bcrypt 를 2번 돌리던 것 → 결과 기억 (`lib/keyMemo.js`) |
+| 심판 10명 × 10건 동시 저장 | 11.6초 · 그동안 관중 조회 p95 7.9초 | 39ms · p95 21ms | 위와 같음 |
+| `GET /api/timetable/:id` (대시보드를 열 때마다) | 질의 234번 | 5번 | 행마다 묻던 것을 한 번에 |
+| `GET /api/public/callroom-summary` (소집 모니터 30초마다) | 질의 652번 | 5번 | 조·명단을 대회 단위로 한 번씩 |
+| `GET /api/round-status` | 질의 1,072번 | 5번 | 집계 질의 3번 |
+| 실시간 신호(SSE)가 브라우저에 도착 | **0건** (압축 버퍼에 갇힘) | 수 ms 안에 전부 | `Cache-Control: no-transform` + `X-Accel-Buffering: no` |
+| 대시보드 300개 + 심판 10명(20초) | 옛 화면 코드에 신호만 통하게 했다면: 화면 API 34,464개 · 심판 저장 중앙값 245ms · 최대 11.8초 | 화면 API 1,779개 · 심판 저장 중앙값 9ms | 대회 구독(`/api/sse?competition_id=`) + 모아서 가벼운 새로고침 |
+| `npm test` | 158초 | 65초 | 키 검사 기억의 부수 효과 |
+
+응답 내용은 그대로다 — 시간표·소집 현황·라운드 현황은 고치기 전후 응답을 바이트 단위로 비교했다.
+
+**실시간 신호가 그동안 도착하지 않았다.** 압축 미들웨어는 출력을 모아 두었다가 내보내는데, 브라우저는 늘 gzip 을 요청하므로 `/api/sse` 의 신호가 버퍼에 갇혔다(헤드리스 크롬: 저장 24건에 도착 0건). 화면들의 `onSSE(…)` 는 사실상 돌지 않고 있었다. 그대로 통하게만 하면 옛 화면 코드는 신호마다(다른 대회의 신호까지) API 6개를 다시 불러 서버가 주저앉는다 — 그래서 한꺼번에 고쳤다:
+- 서버: 신호에 `competition_id` 를 붙이고, 대회를 구독한 연결에는 그 대회 것만 보낸다.
+- 화면(`common.js`): `requireCompetition()` 이 자기 대회를 구독한다. `coalesceRefresh(fn, 최소, 흩뜨림)` 로 연달아 온 신호를 한 번의 새로고침으로 모은다(탭이 가려져 있으면 보일 때까지 미룸).
+- 대시보드: 상태 신호는 0.3~1.2초 안에 바뀌는 것만(API 3개), 기록 저장 신호는 15~25초에 한 번. 보고 있는 조의 LIVE 결과는 예전처럼 바로.
+- 기록 입력: 자기 조의 신호에만 반응하고, **입력칸에 있는 동안에는 표를 다시 그리지 않는다**(벗어나면 한 번 반영).
+- 요청 한도: 확인된 운영키·관리자 키의 요청은 IP 가 아니라 키별로 센다 — 경기장 와이파이에서 관중의 조회가 심판의 저장을 막지 않게.
+
+**다시 재는 법**
+```bash
+node scripts/perf/seed_big.js /tmp/perf.db                      # 가상 대회 → {"comp": N}
+node scripts/perf/query_scan.js /tmp/perf.db N                  # 라우트별 질의 수 (N+1 찾기)
+DB_BACKEND=sqlite SQLITE_PATH=/tmp/perf.db PORT=3100 RATE_LIMIT_MAX=100000000 ADMIN_PW=testadmin1234 OPERATION_KEY=testopkey INTL_SYNC=off node server.js
+DBP=/tmp/perf.db COMP=N node scripts/perf/judge_bench.js http://localhost:3100              # 심판 저장 지연
+DBP=/tmp/perf.db COMP=N CLIENTS=300 node scripts/perf/live_sim.js http://localhost:3100     # 실시간 부하
+```
+
+**남은 것** (`query_scan.js` 가 보여 준다): `/api/admin/event-duplicates`(질의 922번, 관리자 전용), `/api/events/:id/lane-assignments`(선수마다 질의, 종목 하나 볼 때), `/api/relay-members/batch`(팀마다 질의). 자주 불리는 길이 아니라 그대로 두었다.

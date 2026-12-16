@@ -229,28 +229,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // SSE real-time listeners
-    onSSE('entry_status', async (data) => {
+    //   (2026-12-16) 신호가 실제로 바로 도착하게 되면서 두 가지를 지킨다:
+    //   ① 지금 화면의 조·종목에 해당하는 신호에만 반응한다 — 예전 코드는 어느 조의 저장이든 표를 다시 그렸다.
+    //   ② 심판이 입력칸에 있는 동안에는 표를 다시 그리지 않는다(다시 그리면 치던 칸의 포커스가 사라진다) — 입력칸을 벗어나면 그때 한 번 반영한다.
+    const _sigForThisHeat = data => {
+        if (!data) return true;
+        if (data.heat_id != null) return String(data.heat_id) === String(state.heatId);
+        if (data.event_id != null) return !!state.selectedEvent && String(data.event_id) === String(state.selectedEvent.id);
+        return true;                                   // 어느 조인지 모르는 신호(대회 단위 가져오기 등)는 반영한다
+    };
+    const _judgeTyping = () => { const ae = document.activeElement; return !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'); };
+    const _liveDeferred = new Map();                   // 종류 → 미뤄 둔 갱신 (같은 종류는 마지막 하나만)
+    const _liveRefresh = (kind, fn) => {
+        if (_judgeTyping()) { _liveDeferred.set(kind, fn); return; }
+        return fn();
+    };
+    document.addEventListener('focusout', () => setTimeout(() => {
+        if (!_liveDeferred.size || _judgeTyping()) return;
+        const fns = Array.from(_liveDeferred.values()); _liveDeferred.clear();
+        fns.forEach(f => { try { Promise.resolve(f()).catch(() => {}); } catch (e) {} });
+    }, 300));
+    onSSE('entry_status', (data) => {
         // Refresh current heat data if we're viewing an event
-        if (state.heatId && state.selectedEvent) {
+        if (!(state.heatId && state.selectedEvent) || !_sigForThisHeat(data)) return;
+        _liveRefresh('entries', async () => {
+            if (!(state.heatId && state.selectedEvent)) return;
             const cat = state.selectedEvent.category;
             if (cat === 'track' || cat === 'relay' || cat === 'road') await loadTrackHeatData();
             else if (cat === 'field_distance') await loadFieldDistanceData();
             else if (cat === 'field_height') await loadFieldHeightData();
-        }
+        });
     });
-    onSSE('result_update', async (data) => {
-        if (state.heatId && state.selectedEvent) {
+    onSSE('result_update', (data) => {
+        if (!(state.heatId && state.selectedEvent) || !_sigForThisHeat(data)) return;
+        _liveRefresh('results', async () => {
+            if (!(state.heatId && state.selectedEvent)) return;
             const cat = state.selectedEvent.category;
             if (cat === 'track' || cat === 'relay' || cat === 'road') {
                 state.results = await API.getResults(state.heatId);
+                if (_judgeTyping()) { _liveDeferred.set('results-draw', () => renderTrackTable()); return; }   // 읽는 사이에 입력을 시작했으면 그리기만 미룬다
                 renderTrackTable();
             } else if (cat === 'field_distance') {
                 state.results = await API.getResults(state.heatId);
+                if (_judgeTyping()) { _liveDeferred.set('results-draw', () => renderFieldDistanceContent()); return; }
                 renderFieldDistanceContent();
             }
-        }
+        });
     });
-    onSSE('height_update', async (data) => {
+    onSSE('height_update', (data) => {
+        if (!(state.heatId && state.selectedEvent && state.selectedEvent.category === 'field_height' && _sigForThisHeat(data))) return;
+        _liveRefresh('height', async () => {                 // 바 높이 칸 등에 입력 중이면 벗어난 뒤에
         if (state.heatId && state.selectedEvent && state.selectedEvent.category === 'field_height') {
             // ─── 옵티미스틱 우선 머지 (race 방지):
             //     SSE 도착 시 통째 교체하면 직전에 클릭한 옵티미스틱 'O' 가 서버 응답에 아직 반영 안 된
@@ -264,13 +292,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     freshMap.set(key(opt), opt); // 옵티미스틱 우선
                 }
                 state.heightAttempts = Array.from(freshMap.values());
+                if (_judgeTyping()) { _liveDeferred.set('height-draw', () => renderHeightContent()); return; }
                 renderHeightContent();
             } catch (e) { console.error('SSE height_update merge error:', e); }
         }
+        });
     });
-    onSSE('wind_update', async (data) => {
+    onSSE('wind_update', (data) => {
         if (state.heatId && data.heat_id === state.heatId && state.selectedEvent) {
-            if (requiresWindMeasurement(state.selectedEvent.name, 'track')) await loadHeatWind();
+            if (requiresWindMeasurement(state.selectedEvent.name, 'track')) _liveRefresh('wind', () => loadHeatWind());   // 풍속 칸에 입력 중이면 벗어난 뒤에
         }
     });
     onSSE('combined_update', async (data) => {

@@ -202,7 +202,7 @@ html2canvas-pro.min.js      → 결과지 스크린샷
 
 | 항목 | 위치 | 의심 사유 |
 |---|---|---|
-| `/api/sse` | server.js:3177 | Server-Sent Events. WebSocket 있는데 이것도 있음. 사용 중인지 확인 필요 |
+| ~~`/api/sse`~~ | server.js | (2026-12-16 확인: 삭제 대상 아님) 화면들의 실시간 갱신 통로다 — 대시보드·결과·소집·기록 입력·모니터가 `onSSE` 로 듣는다. WebSocket(`/ws/scoreboard`)은 전광판·오버레이용. 압축 버퍼에 갇혀 브라우저에 도착하지 않던 것을 고쳤다 → 맨 아래 '실시간 신호 · 캐시' 절 |
 | `/api/wa-validate`, `/api/wa-correct` | server.js:6887, 6891 | WA = ? (World Athletics? WhatsApp?). 어디서 호출되는지 추적 필요 |
 | `og-preview.html` | public/ | OG 미리보기. 한 번 만들고 안 쓰는 페이지일 수 있음 |
 | `pre_demo_*.db` 백업 | backups/ | 데모용 백업. 운영 백업과 섞여있음 |
@@ -504,3 +504,12 @@ await db.transaction(async () => {
 - `event.entry_standard / target_time / height_progression`(관리자 종목 드로어, `PUT /api/admin/events/:id`). 대시보드 소집 명단(`loadRosterModalData`)에 기준·타깃 줄 + 엔트리 기록(SB→PB)이 기준을 넘으면 '기준' 배지; PDF 스타트리스트에도 한 줄. 기록 입력(`record.js`)은 `height_progression` 으로 바 높이 목록을 미리 채운다.
 - `result.gun_time`(도로 종목 건타임; `time_seconds` 는 넷타임) — 기록 입력 도로 표에 건타임 열(`saveGunTime`), `/api/results/upsert` 가 `gun_time` 을 받는다.
 - 낙관적 락: `/api/results/upsert` 에 `expected_updated_at` 을 보내면 서버 `updated_at` 과 다를 때 409 `CONFLICT_STALE`(server_value 포함). `record.js` 는 트랙·필드 저장에 `_expUpd()` 로 붙이고 409 면 최신으로 새로 고침(`_onStale`). 보내지 않으면 예전처럼 마지막 저장이 이긴다(가져오기·동기화 경로).
+
+## 실시간 신호 · 캐시 · 키 검사 (2026-12-16, docs/PERFORMANCE.md §6)
+- **SSE `/api/sse[?competition_id=N]`**: `broadcastSSE(type, data)` → 대회를 알아내(`data.competition_id` → 없으면 `event_id`/`heat_id` 로 조회, 60초 기억 `_wsCompCache`) payload 에 `competition_id` 를 붙이고, 대회를 구독한 연결에는 그 대회 것만 보낸다. 구독 없는 연결과 대회를 알 수 없는 신호는 전부. 응답은 `Cache-Control: no-cache, no-transform`(압축 미들웨어 제외 — 압축하면 신호가 버퍼에 갇힌다) + `X-Accel-Buffering: no`(nginx). 테스트 `tests/api/76_sse_delivery.test.js`(실제 소켓, gzip 요청).
+- **화면 쪽**(`public/common.js`): `sseSubscribeCompetition(id)`(`requireCompetition()` 이 부른다) · `coalesceRefresh(fn, min, jitter)` → `schedule({ minMs, jitterMs, flags })`. 대시보드 `loadData({ light })` 는 신호로 인한 새로고침 때 종목·소집 완료·시간표만 다시 읽는다. 기록 입력은 `_sigForThisHeat` · `_liveRefresh`(입력 중이면 미룸). 규칙은 UX_RULES §19.
+- **정적 파일 캐시**(`server.js` `express.static` setHeaders + `lib/assetVersion.js`): `?v=` 가 지금 파일 해시면 `public, max-age=31536000, immutable`, 아니면 `no-cache` + ETag. 글꼴 30일, 그림 1시간, HTML·`/uploads` 는 예전 그대로. 스탬프한 HTML 은 메모리에 둔다(`stampedHtmlFile` — 파일이나 참조 자원이 바뀌면 다시). `stampSw` 는 `APP_SHELL` 의 JS/CSS 를 해시 주소로 바꿔 내보낸다. 테스트 `tests/api/40_asset_version.test.js`.
+- **서비스워커**(`public/sw.js`): `staticKind` → page(네트워크 먼저, 쿼리 뺀 주소로 캐시) · hashed(캐시 먼저) · asset(네트워크 먼저). 첫 설치 때는 새로고침하지 않고 화면이 `CACHE_URLS` 로 자기가 받은 파일 목록을 알린다(새 버전으로 교체될 때만 새로고침). 테스트 `tests/rules/13_sw_static_cache.test.js`.
+- **키 검사**(`lib/keyMemo.js`): `isAdminKey` · `isOperationKey` · 운영키 조회 · 외부 API 키가 bcrypt 결과를 (키, 해시) 쌍별로 기억한다(SHA-256 지문만, 최근 2,000개). 해시가 바뀌면 저절로 새로 계산. `isVerified(key)` 는 요청 한도 묶음을 고를 때만 쓴다 — 확인된 키의 요청은 IP 가 아니라 키별로 센다(`rateLimit` keyGenerator). 테스트 `tests/lib/key_memo.test.js` · `tests/api/77_rate_limit_staff_bucket.test.js`.
+- **집계 질의**: `/api/timetable/:id` · `/api/round-status` · `/api/public/callroom-summary` 는 종목·조 수와 무관하게 질의 몇 번(`tests/api/75_query_budget.test.js` 가 한도를 지킨다). `/api/public/callroom-status?competition_id=` 는 그 대회의 소집 완료 종목 전부(예전: 모든 대회 통틀어 최근 50건).
+- 측정 도구 `scripts/perf/`: `seed_big.js` · `query_scan.js`(N+1 찾기) · `judge_bench.js` · `live_sim.js`.

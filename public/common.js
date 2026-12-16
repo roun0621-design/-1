@@ -732,7 +732,7 @@ const API = {
     getEventVideoUrl: eid => api('GET', `/api/events/${eid}/video-url`),
     setEventVideoUrl: (eid, url, key) => api('PUT', `/api/events/${eid}/video-url`, { video_url: url, key }),
     getPublicEvents: (compId) => api('GET', `/api/public/events?competition_id=${compId || getCompetitionId()}`),
-    getCallroomStatus: () => api('GET', '/api/public/callroom-status'),
+    getCallroomStatus: (compId) => api('GET', '/api/public/callroom-status' + (compId ? '?competition_id=' + encodeURIComponent(compId) : '')),
     getCompetitionInfo: (compId) => compId ? api('GET', `/api/competition-info?competition_id=${compId}`) : api('GET', '/api/competition-info'),
     // Multi-key management
     getOperationKeys: (adminKey) => api('GET', `/api/admin/operation-keys`, null, adminKey),
@@ -807,19 +807,38 @@ let _sseListeners = {};
 let _sseReconnectTimer = null;
 let _sseReconnectCallbacks = [];
 
+// 대회 구독 (2026-12-16): 화면이 자기 대회를 알리면 서버는 그 대회의 신호만 보내고, 화면도 다른 대회의 신호에는 반응하지 않는다.
+//   알리지 않은 화면은 예전처럼 모든 신호를 받는다. 관중이 많은 화면(대시보드·결과)이 쓴다.
+let _sseCompId = null;          // 구독한 대회
+let _sseConnComp = null;        // 지금 연결이 어느 대회로 열렸는가
+function sseSubscribeCompetition(id) {
+    const cid = (id != null && /^\d+$/.test(String(id))) ? String(id) : null;
+    if (cid === _sseCompId) return;
+    _sseCompId = cid;
+    if (_sseConnection && _sseConnComp !== cid) {       // 다른 대회(또는 전체)로 열린 연결 → 다시 연다
+        try { _sseConnection.close(); } catch (e) {}
+        _sseConnection = null;
+        connectSSE();
+    }
+}
 function connectSSE() {
     if (_sseConnection && _sseConnection.readyState !== 2) return;
     if (_sseReconnectTimer) { clearTimeout(_sseReconnectTimer); _sseReconnectTimer = null; }
     const wasReconnect = !!_sseConnection || _sseReconnectTimer !== null;
     try {
-        _sseConnection = new EventSource('/api/sse');
+        _sseConnComp = _sseCompId;
+        _sseConnection = new EventSource('/api/sse' + (_sseCompId ? '?competition_id=' + _sseCompId : ''));
         _sseConnection.addEventListener('connected', () => {
             console.log('[SSE] Connected');
             // Fire reconnect callbacks (refresh stale data)
             _sseReconnectCallbacks.forEach(cb => { try { cb(); } catch(e) {} });
         });
         ['result_update','entry_status','event_completed','callroom_complete','height_update','combined_update','event_reverted','operation_log','event_status_changed','wind_update','pacing_update','record_break_detected','record_break_resolved','record_break_wind_skipped','competition_status','heat_update'].forEach(evt => {
-            _sseConnection.addEventListener(evt, (e) => { notifySSE(evt, JSON.parse(e.data)); });
+            _sseConnection.addEventListener(evt, (e) => {
+                const d = JSON.parse(e.data);
+                if (_sseCompId && d && d.competition_id != null && String(d.competition_id) !== _sseCompId) return;   // 다른 대회의 신호
+                notifySSE(evt, d);
+            });
         });
         _sseConnection.onerror = () => {
             console.log('[SSE] Error, reconnecting in 3s...');
@@ -840,11 +859,41 @@ function onSSEReconnect(callback) {
     _sseReconnectCallbacks.push(callback);
 }
 
+// 연달아 오는 신호를 한 번의 새로고침으로 모은다 (2026-12-16).
+//   계측 기록 가져오기는 한 조 8건을 한꺼번에 저장하고, 여러 심판이 동시에 입력한다 — 신호마다 화면 전체를 다시 읽으면
+//   관중 수 × 신호 수만큼 요청이 몰린다. minMs 뒤(+ 0~jitterMs, 화면마다 달라 한 순간에 몰리지 않게)에 한 번만 돌고,
+//   도는 중에 또 오면 끝난 뒤 한 번 더. 탭이 가려져 있으면 다시 보일 때까지 미룬다.
+//   schedule({ minMs, jitterMs, flags }) 로 신호마다 급한 정도를 달리 줄 수 있다 — 가장 이른 예약이 이기고, flags 는 합쳐져 fn(flags) 로 간다.
+function coalesceRefresh(fn, minMs, jitterMs) {
+    let timer = null, due = 0, running = false, again = false, hiddenPending = false, flags = {};
+    const run = async () => {
+        timer = null;
+        if (typeof document !== 'undefined' && document.hidden) { hiddenPending = true; return; }
+        if (running) { again = true; return; }
+        running = true;
+        const f = flags; flags = {};
+        try { await fn(f); } catch (e) { /* 다음 신호에 다시 시도 */ }
+        finally { running = false; if (again) { again = false; schedule(); } }
+    };
+    function schedule(o) {
+        if (o && o.flags) Object.assign(flags, o.flags);
+        const min = (o && o.minMs != null) ? o.minMs : (minMs || 0), jit = (o && o.jitterMs != null) ? o.jitterMs : (jitterMs || 0);
+        const at = Date.now() + min + Math.random() * jit;
+        if (timer && at >= due) return;                 // 더 이른 예약이 이미 있다
+        if (timer) clearTimeout(timer);
+        due = at; timer = setTimeout(run, Math.max(0, at - Date.now()));
+    }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && hiddenPending) { hiddenPending = false; schedule(); } });
+    return schedule;
+}
+
 function notifySSE(eventType, data) {
     (_sseListeners[eventType] || []).forEach(cb => { try { cb(data); } catch (e) { console.error('[SSE] error:', e); } });
 }
 
-connectSSE();
+// 첫 연결은 화면 스크립트가 자기 대회를 알린(requireCompetition) 뒤에 — 전체 구독으로 열었다가 곧바로 닫고 다시 여는 일을 줄인다
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(connectSSE, 0));
+else setTimeout(connectSSE, 0);
 
 // ─── 신기록 감지 글로벌 알림 (모든 페이지 자동 적용) ───────────
 // 서버에서 record_break_detected SSE 가 broadcast 되면, 같은 대회 컨텍스트에 한해
@@ -1630,12 +1679,14 @@ async function requireCompetition() {
                 const upcoming = comps.find(c => c.status === 'upcoming');
                 const pick = active || upcoming || comps[0];
                 setCompetitionId(pick.id);
+                sseSubscribeCompetition(pick.id);
                 return true;
             }
         } catch(e) {}
         window.location.href = '/';
         return false;
     }
+    sseSubscribeCompetition(compId);     // 대회 화면(대시보드·결과·소집·기록 입력)은 자기 대회의 실시간 신호만 받는다
     return true;
 }
 
@@ -1905,8 +1956,20 @@ function showUndoToast(message, undoId, onRestored, duration = 10000) {
 // ============================================================
 // (2026-09) 여기 있던 '_EXPECTED_SW_VERSION 과 다른 캐시 삭제' 블록은 상수가 v131 에 멈춰 있어, 페이지를 열 때마다
 //   현재 캐시(sw.js 의 CACHE_NAME)를 지우고 있었다 → 오프라인에서 새로고침하면 화면이 뜨지 않는다. 오래된 캐시 정리는 sw.js 의 activate 가 한다.
+// 첫 설치 때 이 화면이 이미 받은 파일을 서비스워커 캐시에 넣어 달라고 알린다 — 새로고침 없이도 오프라인에서 이 화면이 다시 뜨게
+function _swCacheCurrentPage(sw) {
+    try {
+        const origin = location.origin;
+        const urls = performance.getEntriesByType('resource').map(e => e.name)
+            .filter(u => u.indexOf(origin + '/') === 0 && u.indexOf('/api/') < 0).map(u => u.slice(origin.length));
+        urls.push(location.pathname);
+        sw.postMessage({ type: 'CACHE_URLS', urls: Array.from(new Set(urls)).slice(0, 80) });
+    } catch (e) {}
+}
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
+        // 이 화면이 열릴 때 이미 서비스워커가 있었는가 — 없었다면 '첫 설치', 있었다면 '새 버전으로 교체'
+        const hadController = !!navigator.serviceWorker.controller;
         navigator.serviceWorker.register('/sw.js').then(reg => {
             // Force SW update check
             reg.update().catch(() => {});
@@ -1916,6 +1979,9 @@ if ('serviceWorker' in navigator) {
                 if (newSW) {
                     newSW.addEventListener('statechange', () => {
                         if (newSW.state === 'activated') {
+                            // 첫 설치: 새로고침하지 않는다 (2026-12-16). 방금 네트워크에서 받은 화면이 최신이라 다시 읽을 이유가 없는데,
+                            //   예전엔 첫 방문마다 1~3초 뒤 화면이 통째로 다시 열려(보던 화면이 깜빡이고 누르던 것이 사라짐) 모든 파일을 두 번 받았다.
+                            if (!hadController) { _swCacheCurrentPage(newSW); return; }
                             console.log('[SW] New version activated, reloading for fresh content');
                             // 시작 스플래시(홈·대시보드, /brand/splash.js)가 도는 중이면 끝난 뒤에 새로고침 — 첫 방문엔 설치 직후 활성화돼 1초쯤에 새로고침되므로
                             const go = () => window.location.reload();
