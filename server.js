@@ -2059,6 +2059,9 @@ if (db.isAsync) {
                 )`);
                 const oc = await db.get('SELECT COUNT(*)::int AS c FROM organization');
                 if (!oc || !oc.c) await db.run(`INSERT INTO organization ("id","slug","name","name_en","country") OVERRIDING SYSTEM VALUE VALUES (1, ?, 'PACE RISE', 'PACE RISE', 'KR')`, process.env.ORG_DEFAULT_SLUG || 'pace-rise');
+                // 번호 생성기를 지금 있는 가장 큰 id 뒤로 맞춘다 (2026-12-16). 기본 조직을 id=1 로 직접 넣으면 생성기는 여전히 1 을 내놓아,
+                //   새 DB 에서 **첫 번째 조직 만들기가 '이미 존재하는 값입니다(중복)'으로 실패**했다(두 번째 시도는 성공). 매 부팅마다 해도 해가 없다.
+                await db.get(`SELECT setval(pg_get_serial_sequence('organization','id'), (SELECT GREATEST(COALESCE(MAX(id), 1), 1) FROM organization)) AS v`);
             } catch (e) { console.warn('[PG migration] organization:', e.message); }
             await pgIdempotentAddCol('competition', 'organization_id', `BIGINT NOT NULL DEFAULT 1`);
             try { await db.run(`CREATE INDEX IF NOT EXISTS idx_competition_org ON competition(organization_id)`); } catch(e) {}

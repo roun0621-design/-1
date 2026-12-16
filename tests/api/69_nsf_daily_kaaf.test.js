@@ -302,7 +302,7 @@ describe('전국체전 데일리 조편성 + 연맹 실시간 결과', () => {
         expect(calls.filter(c => c.startsWith('result:')).sort()).toEqual(['result:13/11/1', 'result:13/41/4', 'result:15/23/4']);   // '경기전' 행은 안 읽음
         // 트랙: 기존 조(A10301/A11001)에 기록·레인·풍속·상태
         const h1 = await db.get("SELECT * FROM heat WHERE event_id=? AND heat_number=1", fx.ev100.id);
-        expect(h1.wind).toBe(1.2);
+        expect(Number(h1.wind)).toBe(1.2);   // PostgreSQL 의 heat.wind 는 글자 칸이라 '1.2' 로 온다
         const rows = await db.all('SELECT a.name, a.bib_number, he.lane_number, r.time_seconds, r.status_code, r.remark, r.wind FROM heat_entry he JOIN event_entry ee ON ee.id=he.event_entry_id JOIN athlete a ON a.id=ee.athlete_id LEFT JOIN result r ON r.heat_id=he.heat_id AND r.event_entry_id=ee.id WHERE he.heat_id=? ORDER BY he.lane_number', h1.id);
         expect(rows.map(r => [r.name, r.lane_number, r.time_seconds, r.status_code, r.remark])).toEqual([['김리한', 2, 10.85, '', 'Q'], ['김시훈', 3, 10.99, '', '대회신 Q'], ['최재혁', 4, null, null, null], ['이건호', 6, null, 'DNS', '']]);
         expect((await db.get('SELECT round_status FROM event WHERE id=?', fx.ev100.id)).round_status).toBe('completed');

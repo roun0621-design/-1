@@ -29,7 +29,7 @@ async function login(u) {
 
 beforeAll(async () => {
     const mod = require('../../server.js');
-    app = mod.app; db = mod.db;
+    app = mod.app; db = mod.db; await mod.ready;   // PostgreSQL 은 계정 표를 부팅 중에 비동기로 만든다 — 끝난 뒤에 직접 넣는다
     const hash = bcrypt.hashSync(PW, 4);
     for (const [u, role] of [[ADMIN_U, 'admin'], [OPER_U, 'operator'], [VIEW_U, 'viewer']]) {
         await db.run('INSERT INTO app_user (username, password_hash, display_name, role, active) VALUES (?,?,?,?,1)', u, hash, u, role);

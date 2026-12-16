@@ -14,7 +14,7 @@ describe('관측 · GA 동의', () => {
         Observe.recordError('custom', new Error('테스트 오류'), { method: 'GET', originalUrl: '/api/x?admin_key=secret' });
         const r = await request(app).get('/api/admin/server-status').query({ admin_key: ADMIN });
         expect(r.status).toBe(200);
-        expect(r.body.db).toMatchObject({ backend: 'sqlite', up: true }); expect(typeof r.body.db.latency_ms).toBe('number');
+        expect(r.body.db).toMatchObject({ backend: process.env.DB_BACKEND === 'postgres' ? 'postgres' : 'sqlite', up: true }); expect(typeof r.body.db.latency_ms).toBe('number');
         expect(r.body.requests.total).toBeGreaterThan(0); expect(r.body.uptime_sec).toBeGreaterThanOrEqual(0); expect(typeof r.body.ws_clients).toBe('number');
         expect(r.body.errors.last_24h).toBeGreaterThanOrEqual(1);
         const e = r.body.errors.recent[0];

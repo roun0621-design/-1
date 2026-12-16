@@ -7,7 +7,7 @@
 let db, getRows; const fx = {};
 
 beforeAll(async () => {
-    const mod = require('../../server.js'); db = mod.db;
+    const mod = require('../../server.js'); db = mod.db; await mod.ready;   // PostgreSQL 은 부팅 마이그레이션이 비동기 — 끝난 뒤에 직접 질의한다
     getRows = require('../../lib/routes/certificate').getEventResultsForCert;
     const r = await db.run("INSERT INTO competition (name, start_date, end_date, venue, status) VALUES (?,?,?,?, 'active')", 'CERT_' + Date.now(), '2026-01-01', '2099-12-31', 'x');
     fx.comp = r.lastInsertRowid;

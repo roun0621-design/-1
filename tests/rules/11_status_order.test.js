@@ -25,7 +25,7 @@ describe('공용 규칙', () => {
 
 describe('서버 문서·결과 — 같은 순서', () => {
     beforeAll(async () => {
-        const mod = require('../../server.js'); app = mod.app; db = mod.db;
+        const mod = require('../../server.js'); app = mod.app; db = mod.db; await mod.ready;   // PostgreSQL 은 부팅 마이그레이션이 비동기
         fx.comp = (await db.run("INSERT INTO competition (name, start_date, end_date, venue, status) VALUES (?,?,?,?, 'active')", 'STATUS_' + Date.now(), '2026-01-01', '2099-12-31', 'x')).lastInsertRowid;
         fx.ev = (await db.run("INSERT INTO event (competition_id, name, category, gender, round_type, round_status) VALUES (?, '100m', 'track', 'M', 'final', 'completed')", fx.comp)).lastInsertRowid;
         const heat = (await db.run('INSERT INTO heat (event_id, heat_number) VALUES (?,1)', fx.ev)).lastInsertRowid;
