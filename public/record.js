@@ -147,7 +147,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 실시간 연결(SSE)이 끊겼다 다시 붙으면 그 사이의 변경을 놓쳤을 수 있다 → 입력 중이 아닐 때만 현재 화면을 다시 읽는다
     if (typeof onSSEReconnect === 'function') onSSEReconnect(() => {
         const ae = document.activeElement;
-        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.value) return;   // 입력 중인 값은 건드리지 않는다
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;   // 입력칸에 있는 동안에는 다시 그리지 않는다
+        if (typeof apiWritesInFlight === 'function' && apiWritesInFlight() > 0) return;                         // 저장이 끝나면 저장 쪽이 다시 읽는다
         if (typeof window.onSyncComplete === 'function') window.onSyncComplete();
     });
     window.onSyncComplete = async function() {
@@ -172,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (role !== 'admin') {
                 _compLocked = true;
                 const lockBanner = document.createElement('div');
-                lockBanner.style.cssText = 'background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:12px 20px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:#856404;';
+                lockBanner.style.cssText = 'background:#FEF6DC;border:1px solid #ffc107;border-radius:8px;padding:12px 20px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:#8A5A00;';
                 lockBanner.innerHTML = '<span style="font-size:18px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> <strong>대회가 종료되었습니다.</strong> 기록 수정은 관리자 권한으로만 가능합니다.';
                 document.querySelector('.main-content')?.insertBefore(lockBanner, document.querySelector('.main-content')?.children[1]);
             }
@@ -232,23 +233,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     //   (2026-12-16) 신호가 실제로 바로 도착하게 되면서 두 가지를 지킨다:
     //   ① 지금 화면의 조·종목에 해당하는 신호에만 반응한다 — 예전 코드는 어느 조의 저장이든 표를 다시 그렸다.
     //   ② 심판이 입력칸에 있는 동안에는 표를 다시 그리지 않는다(다시 그리면 치던 칸의 포커스가 사라진다) — 입력칸을 벗어나면 그때 한 번 반영한다.
+    //   (2026-12-17 검토) ③ 내 화면의 일인지: 같은 조 · (조를 모르면) 같은 종목 · 종합경기 세부종목이면 부모 종목(소집은 부모에서 처리되고 세부종목 명단에 반영된다) ·
+    //      합동 종목이면 함께 뛰는 대회의 조·종목.  ④ 저장이 진행 중일 때도 다시 그리지 않는다 — 저장 중인 칸은 disabled 라 포커스가 없는 것처럼 보이고,
+    //      그 틈에 표가 다시 정렬되면 Tab 으로 넘어가는 '다음 칸'이 다른 선수가 된다.
     const _sigForThisHeat = data => {
         if (!data) return true;
-        if (data.heat_id != null) return String(data.heat_id) === String(state.heatId);
-        if (data.event_id != null) return !!state.selectedEvent && String(data.event_id) === String(state.selectedEvent.id);
-        return true;                                   // 어느 조인지 모르는 신호(대회 단위 가져오기 등)는 반영한다
+        const hasHeat = data.heat_id != null, hasEvent = data.event_id != null;
+        if (!hasHeat && !hasEvent) return true;        // 어느 조인지 모르는 신호(대회 단위 가져오기 등)는 반영한다
+        const ev = state.selectedEvent, joint = isJointMode();
+        if (hasHeat && (String(data.heat_id) === String(state.heatId) || (joint && _jointHeatIds.has(String(data.heat_id))))) return true;
+        if (hasEvent && ev) {
+            if (ev.parent_event_id && String(data.event_id) === String(ev.parent_event_id)) return true;
+            if (!hasHeat && String(data.event_id) === String(ev.id)) return true;
+            if (!hasHeat && joint && _jointOtherMembers().some(m => String(m.event_id) === String(data.event_id))) return true;
+        }
+        return false;
     };
     const _judgeTyping = () => { const ae = document.activeElement; return !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'); };
+    const _judgeBusy = () => _judgeTyping() || (typeof apiWritesInFlight === 'function' && apiWritesInFlight() > 0);
     const _liveDeferred = new Map();                   // 종류 → 미뤄 둔 갱신 (같은 종류는 마지막 하나만)
     const _liveRefresh = (kind, fn) => {
-        if (_judgeTyping()) { _liveDeferred.set(kind, fn); return; }
+        if (_judgeBusy()) { _liveDeferred.set(kind, fn); return; }
         return fn();
     };
-    document.addEventListener('focusout', () => setTimeout(() => {
-        if (!_liveDeferred.size || _judgeTyping()) return;
+    const _flushDeferred = () => setTimeout(() => {
+        if (!_liveDeferred.size || _judgeBusy()) return;
         const fns = Array.from(_liveDeferred.values()); _liveDeferred.clear();
         fns.forEach(f => { try { Promise.resolve(f()).catch(() => {}); } catch (e) {} });
-    }, 300));
+    }, 300);
+    document.addEventListener('focusout', _flushDeferred);
+    document.addEventListener('pace:writes-idle', _flushDeferred);   // 저장이 끝났고 입력칸에도 없으면 미뤄 둔 갱신을 반영
     onSSE('entry_status', (data) => {
         // Refresh current heat data if we're viewing an event
         if (!(state.heatId && state.selectedEvent) || !_sigForThisHeat(data)) return;
@@ -266,12 +280,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!(state.heatId && state.selectedEvent)) return;
             const cat = state.selectedEvent.category;
             if (cat === 'track' || cat === 'relay' || cat === 'road') {
-                state.results = await API.getResults(state.heatId);
-                if (_judgeTyping()) { _liveDeferred.set('results-draw', () => renderTrackTable()); return; }   // 읽는 사이에 입력을 시작했으면 그리기만 미룬다
+                const rows = await _readHeatResults(); if (!rows) return;                                      // 읽는 사이에 조를 바꿨다
+                state.results = rows;
+                if (_judgeBusy()) { _liveDeferred.set('results-draw', () => renderTrackTable()); return; }     // 읽는 사이에 입력·저장을 시작했으면 그리기만 미룬다
                 renderTrackTable();
             } else if (cat === 'field_distance') {
-                state.results = await API.getResults(state.heatId);
-                if (_judgeTyping()) { _liveDeferred.set('results-draw', () => renderFieldDistanceContent()); return; }
+                const rows = await _readHeatResults(); if (!rows) return;
+                state.results = rows;
+                if (_judgeBusy()) { _liveDeferred.set('results-draw', () => renderFieldDistanceContent()); return; }
                 renderFieldDistanceContent();
             }
         });
@@ -284,7 +300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             //     SSE 도착 시 통째 교체하면 직전에 클릭한 옵티미스틱 'O' 가 서버 응답에 아직 반영 안 된
             //     이전 'X' 로 되돌아가는 race 가 발생. → 같은 키여도 옵티미스틱이 우선.
             try {
-                const fresh = await API.getHeightAttempts(state.heatId);
+                const fresh = await _readHeatHeightAttempts(); if (!fresh) return;
                 const optimisticPending = (state.heightAttempts || []).filter(a => a && a._optimistic);
                 const key = a => `${a.event_entry_id}|${a.bar_height}|${a.attempt_number}`;
                 const freshMap = new Map(fresh.map(a => [key(a), a]));
@@ -292,7 +308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     freshMap.set(key(opt), opt); // 옵티미스틱 우선
                 }
                 state.heightAttempts = Array.from(freshMap.values());
-                if (_judgeTyping()) { _liveDeferred.set('height-draw', () => renderHeightContent()); return; }
+                if (_judgeBusy()) { _liveDeferred.set('height-draw', () => renderHeightContent()); return; }
                 renderHeightContent();
             } catch (e) { console.error('SSE height_update merge error:', e); }
         }
@@ -450,10 +466,10 @@ function renderMatrix() {
                     html += `<tr class="combined-sub-toggle-row">
                         <td colspan="4" style="padding:4px 8px;background:#F6E4DF;border-left:3px solid #B8432A;">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:11px;padding:2px 10px;" id="toggle-btn-${parentKey}">
-                                    ▼ 세부종목 ${subOrder.length}개
+                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:12px;padding:2px 10px;" id="toggle-btn-${parentKey}">
+                                    ${uiChevron('down', 12)} 세부종목 ${subOrder.length}개
                                 </button>
-                                <span style="font-size:10px;color:#B8432A;font-weight:600;">${doneCount}/${subOrder.length} 진행</span>
+                                <span style="font-size:12px;color:#B8432A;font-weight:600;">${doneCount}/${subOrder.length} 진행</span>
                             </div>
                         </td>
                     </tr>`;
@@ -464,16 +480,16 @@ function renderMatrix() {
                         const seSemi = seRounds.find(r => r.round_type === 'semifinal');
                         const shortName = seName.replace(/^\[.*?\]\s*/, '');
                         const isLast = idx === subOrder.length - 1;
-                        const prefix = isLast ? '└' : '├';
+                        const prefix = '';   // 트리 기호(├ └)는 쓰지 않는다 — 들여쓰기 + 상태 점 (DESIGN_SYSTEM §2)
                         // Determine sub-event status for visual indicator
                         const seStatus = (seFin || sePrelim || seSemi);
                         const statusDot = seStatus ? (
-                            seStatus.round_status === 'completed' ? '<span style="color:#B8432A;">●</span>' :
-                            seStatus.round_status === 'in_progress' ? '<span style="color:#f59e0b;">●</span>' :
-                            '<span style="color:#d1d5db;">○</span>'
-                        ) : '<span style="color:#d1d5db;">○</span>';
+                            seStatus.round_status === 'completed' ? uiDot('#C24A2E') :
+                            seStatus.round_status === 'in_progress' ? uiDot('#e5a100') :
+                            uiDot()
+                        ) : uiDot();
                         html += `<tr class="combined-sub-row ${parentKey}">
-                            <td class="rec-matrix-event" style="padding-left:24px;font-size:12px;color:#444;">
+                            <td class="rec-matrix-event" style="padding-left:24px;font-size:12px;color:#4A4743;">
                                 <span style="color:#a78bfa;margin-right:4px;">${prefix}</span>
                                 ${statusDot} 
                                 <strong>${shortName}</strong>
@@ -502,7 +518,7 @@ function toggleCombinedSubs(parentKey) {
     const visible = rows.length > 0 && rows[0].style.display !== 'none';
     rows.forEach(r => r.style.display = visible ? 'none' : '');
     const toggleBtn = document.getElementById('toggle-btn-' + parentKey);
-    if (toggleBtn) toggleBtn.innerHTML = (visible ? '▶' : '▼') + ` 세부종목 ${rows.length}개`;
+    if (toggleBtn) toggleBtn.innerHTML = uiChevron(visible ? 'right' : 'down', 12) + ` 세부종목 ${rows.length}개`;
 }
 
 function renderRecordBtn(evt) {
@@ -553,6 +569,8 @@ async function selectEvent(eventId) {
         const jg = await api('GET', `/api/joint-groups/by-event/${eventId}`);
         if (jg && jg.length > 0) state._jointGroup = jg[0];
     } catch(e) {}
+    // 합동 종목이면 함께 뛰는 대회의 실시간 신호도 받는다(상대 대회 심판의 저장이 이 화면에 반영되게). 아니면 자기 대회 것만.
+    try { if (typeof sseSubscribeCompetition === 'function') sseSubscribeCompetition(getCompetitionId(), state._jointGroup ? _jointOtherMembers().map(m => m.competition_id).filter(Boolean) : []); } catch (e) {}
 
     await renderDetail();
 }
@@ -566,9 +584,9 @@ function buildVideoLinkHTML(evt) {
     const role = localStorage.getItem('pace_role');
     const canEdit = (role === 'admin' || role === 'operation');
     return `<div class="event-video-bar" id="event-video-bar" style="display:flex;align-items:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-outline" onclick="playEventVideo()" id="btn-play-video" style="display:none;" title="종목 영상 재생">▶ 영상</button>
-        ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="editEventVideoUrl()" title="종목 영상 URL 입력/수정">↗ 영상 링크</button>` : ''}
-        <button class="btn btn-sm btn-outline" onclick="playCompVideo()" id="btn-play-comp-video" style="display:none;" title="대회 대표 영상 재생">▶ 대회 영상</button>
+        <button class="btn btn-sm btn-outline" onclick="playEventVideo()" id="btn-play-video" style="display:none;" title="종목 영상 재생">${uiIcon('play', 12)} 영상</button>
+        ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="editEventVideoUrl()" title="종목 영상 URL 입력/수정">${uiIcon('external', 12)} 영상 링크</button>` : ''}
+        <button class="btn btn-sm btn-outline" onclick="playCompVideo()" id="btn-play-comp-video" style="display:none;" title="대회 대표 영상 재생">${uiIcon('play', 12)} 대회 영상</button>
     </div>`;
 }
 async function loadEventVideoButtons() {
@@ -612,13 +630,13 @@ function buildJointInfoHTML() {
     const memberBadges = jg.members.map((m, i) => {
         const color = fedColors[i % fedColors.length];
         const isCurrent = m.event_id === state.selectedEventId;
-        return `<span style="background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;${isCurrent ? 'outline:2px solid #000;outline-offset:1px;' : ''}">${m.federation || m.comp_name}</span>`;
+        return `<span style="background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:600;${isCurrent ? 'outline:2px solid #000;outline-offset:1px;' : ''}">${m.federation || m.comp_name}</span>`;
     }).join(' ');
-    return `<div style="margin:6px 0 10px;padding:8px 12px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:6px;border-left:4px solid #f59e0b;font-size:12px;">
+    return `<div style="margin:6px 0 10px;padding:8px 12px;background:linear-gradient(135deg,#FEF6DC,#EBD896);border-radius:6px;border-left:4px solid #f59e0b;font-size:12px;">
         <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:11px;font-weight:700;color:#B8432A;">LINK</span>
+            <span style="font-size:12px;font-weight:700;color:#B8432A;">LINK</span>
             <strong>합동 종목</strong>
-            <span style="font-size:10px;color:#92400e;">키: ${jg.joint_scoreboard_key || '-'}</span>
+            <span style="font-size:12px;color:#8A5A00;">키: ${jg.joint_scoreboard_key || '-'}</span>
             <span style="margin-left:auto;">${memberBadges}</span>
         </div>
     </div>`;
@@ -660,6 +678,22 @@ async function _getMemberHeatId(memberEventId, currentHeatNumber) {
     return heats[0].id;
 }
 
+// 함께 뛰는 대회의 조 id — 실시간 신호가 '내 화면의 일'인지 가리는 데 쓴다 (조를 읽을 때마다 갱신)
+const _jointHeatIds = new Set();
+// 지금 조의 기록 — 합동 종목이면 함께 뛰는 대회의 줄까지. 읽는 사이에 조가 바뀌었으면 null (옛 조의 기록으로 덮어쓰지 않게)
+async function _readHeatResults() {
+    const hid = state.heatId;
+    let rows = await API.getResults(hid);
+    if (isJointMode()) rows = rows.concat(await fetchJointExtraResults());
+    return hid === state.heatId ? rows : null;
+}
+async function _readHeatHeightAttempts() {
+    const hid = state.heatId;
+    let rows = await API.getHeightAttempts(hid);
+    if (isJointMode()) rows = rows.concat(await fetchJointExtraHeightAttempts());
+    return hid === state.heatId ? rows : null;
+}
+
 // 합동 모드일 때 다른 멤버 대회들의 heat_entries 를 fetch 해서
 // 각각 _sourceHeatId / _federation / _compName 부착 후 반환.
 // 합동 아니면 빈 배열.
@@ -668,10 +702,12 @@ async function fetchJointExtraEntries() {
     const currentHeat = state.heats?.find(h => h.id === state.heatId);
     const curHeatNum = currentHeat ? currentHeat.heat_number : null;
     const extra = [];
+    _jointHeatIds.clear();
     for (const m of _jointOtherMembers()) {
         try {
             const mHeatId = await _getMemberHeatId(m.event_id, curHeatNum);
             if (!mHeatId) continue;
+            _jointHeatIds.add(String(mHeatId));
             const entries = await API.getHeatEntries(mHeatId);
             entries.forEach(e => {
                 e._sourceHeatId = mHeatId;
@@ -747,7 +783,7 @@ function jointBadgeHTML(entry) {
         }
     }
     const color = palette[idx % palette.length];
-    return `<span class="joint-fed-badge" style="display:inline-block;background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:4px;vertical-align:middle;" title="${entry._compName || entry._federation}">${entry._federation}</span>`;
+    return `<span class="joint-fed-badge" style="display:inline-block;background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:700;margin-right:4px;vertical-align:middle;" title="${entry._compName || entry._federation}">${entry._federation}</span>`;
 }
 
 // 현재 selected event 의 federation/comp_name (current event 멤버용)
@@ -776,7 +812,7 @@ function _attachCurrentEventBadge(entries) {
 function showPlaceholder() {
     document.getElementById('record-detail').innerHTML = `
         <div class="detail-placeholder">
-            <div class="placeholder-icon" style="font-size:28px;color:#ccc;font-weight:700;">REC</div>
+            <div class="placeholder-icon" style="font-size:28px;color:#B8B4AB;font-weight:700;">REC</div>
             <p>왼쪽에서 종목을 선택하세요</p>
         </div>`;
 }
@@ -830,7 +866,7 @@ async function renderTrackDetail(evt) {
         const pe = state.events.find(e => e.id === evt.parent_event_id);
         parentLink = `<div class="parent-link-bar">
             <span class="sub-event-tag">혼성 세부종목</span>
-            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">← ${pe ? pe.name : '혼성'} 현황</a>
+            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">${uiChevron('left', 12)} ${pe ? pe.name : '종합경기'} 현황</a>
         </div>`;
     }
 
@@ -858,17 +894,17 @@ async function renderTrackDetail(evt) {
             <button class="btn btn-sm btn-primary" onclick="saveHeatWind()" title="현재 히트 풍속 저장" style="padding:8px 16px;font-size:13px;">저장</button>
             <span id="wind-status" style="font-size:12px;margin-left:6px;"></span>
             <span id="wind-record-badge" style="font-size:12px;margin-left:6px;"></span>
-            <span id="wind-warning-inline" style="display:none;font-size:11px;color:#B8432A;font-weight:700;margin-left:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 풍속 미입력</span>
+            <span id="wind-warning-inline" style="display:none;font-size:12px;color:#B8432A;font-weight:700;margin-left:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 풍속 미입력</span>
         </div>` : ''}
         <div class="heat-tabs">
             ${heatTabs}
-            <button class="btn btn-sm btn-outline" onclick="showHeatEditModal(state.selectedEvent)" style="margin-left:auto;font-size:11px;" title="조/레인 수동 수정"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 조/레인 수정</button>
-            <button class="btn btn-sm btn-outline" onclick="validateWARegulations()" style="font-size:11px;" title="WA 규정 검증"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> WA 검증</button>
+            <button class="btn btn-sm btn-outline" onclick="showHeatEditModal(state.selectedEvent)" style="margin-left:auto;font-size:12px;" title="조/레인 수동 수정"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 조/레인 수정</button>
+            <button class="btn btn-sm btn-outline" onclick="validateWARegulations()" style="font-size:12px;" title="WA 규정 검증"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> WA 검증</button>
         </div>
         <div id="track-content"></div>
         <div class="track-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
             <button class="btn btn-primary btn-sm" id="track-save-all-btn" onclick="saveAllTrackInline()" title="현재 조의 모든 기록을 한번에 저장합니다"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 기록 저장</button>
-            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#B4232C;">기록 초기화</button>
             ${evt.round_type === 'preliminary' ? `
                 <button class="btn btn-outline btn-sm" onclick="openSemifinalQualification()" title="모든 조의 결과를 통합하여 준결승 진출자를 선택합니다">준결승 진출자 선택</button>
                 <button class="btn btn-outline btn-sm" onclick="openTrackQualification()" title="모든 조의 결과를 통합하여 결승 진출자를 선택합니다">결승 진출자 선택</button>
@@ -881,7 +917,7 @@ async function renderTrackDetail(evt) {
 
     if (state.heats.length > 0) {
         state.heatId = state.heats[0].id;
-        await loadTrackHeatData();
+        await loadTrackHeatData({ reset: true });
         // Load wind for first heat if wind measurement required
         if (requiresWindMeasurement(evt.name, 'track')) await loadHeatWind();
     }
@@ -895,12 +931,15 @@ async function switchTrackHeat(heatId, btn) {
         if (btn) btn.classList.add('active');
         const tc = document.getElementById('track-content');
         if (tc) tc.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div></div>';
-        await loadTrackHeatData();
+        await loadTrackHeatData({ reset: true });
         if (state.selectedEvent && requiresWindMeasurement(state.selectedEvent.name, 'track')) await loadHeatWind();
     });
 }
 
-async function loadTrackHeatData() {
+// opts.reset: 조·종목을 바꿔 새로 여는 경우에만 true — 그때만 '치다 만 기록'을 비운다.
+//   (2026-12-17 검토) 예전엔 부를 때마다 비워서, 다른 칸을 저장하거나(Enter) 실시간 신호·재연결로 다시 읽으면 아직 저장하지 않은 칸의 값이 사라졌다.
+//   이제 기본은 보존: 명단에서 빠진 선수의 것만 지우고, renderTrackTable 이 입력칸에 그대로 다시 채운다.
+async function loadTrackHeatData(opts) {
     // Show checked_in athletes + no_show as DNS
     let allEntries = await API.getHeatEntries(state.heatId);
     // [JOINT] 합동 모드: 다른 대회 멤버 heat 의 entries 도 합치기
@@ -918,8 +957,13 @@ async function loadTrackHeatData() {
     }
     state.results = allResults;
 
-    state._pendingInlineTrack = {};
-    clearUnsaved();
+    if (opts && opts.reset) state._pendingInlineTrack = {};
+    else {
+        const alive = new Set(state.heatEntries.map(e => String(e.event_entry_id)));
+        for (const k of Object.keys(state._pendingInlineTrack || {})) if (!alive.has(String(k))) delete state._pendingInlineTrack[k];
+    }
+    if (!state._pendingInlineTrack) state._pendingInlineTrack = {};
+    if (Object.keys(state._pendingInlineTrack).length === 0) clearUnsaved();
     await renderTrackTable();
     // After rendering, check wind warning
     if (state.selectedEvent && requiresWindMeasurement(state.selectedEvent.name, 'track')) {
@@ -1012,7 +1056,7 @@ async function renderTrackTable() {
                         ).join('');
                         relayMemberHtml = `<div class="relay-members-row" style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px;">${memberList}</div>`;
                     } else {
-                        relayMemberHtml = `<div style="margin-top:2px;font-size:10px;color:var(--text-muted);">멤버 미등록</div>`;
+                        relayMemberHtml = `<div style="margin-top:2px;font-size:12px;color:var(--text-muted);">멤버 미등록</div>`;
                     }
                 }
                 return `<tr class="${rowSavedClass}">
@@ -1370,7 +1414,7 @@ async function renderFieldDistanceDetail(evt) {
     if (evt.parent_event_id) {
         const pe = state.events.find(e => e.id === evt.parent_event_id);
         parentLink = `<div class="parent-link-bar"><span class="sub-event-tag">혼성 세부종목</span>
-            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">← ${pe ? pe.name : '혼성'} 현황</a></div>`;
+            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">${uiChevron('left', 12)} ${pe ? pe.name : '종합경기'} 현황</a></div>`;
     }
 
     let heatTabs = state.heats.map((h, i) =>
@@ -1396,7 +1440,7 @@ async function renderFieldDistanceDetail(evt) {
         <div class="heat-tabs">${heatTabs}</div>
         <div id="field-content"></div>
         <div class="track-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#B4232C;">기록 초기화</button>
             ${_buildCompleteUI(evt)}
         </div>`;
 
@@ -1555,10 +1599,10 @@ function renderFieldDistanceContent() {
     content.className = (isView || isRank) ? 'view-mode' : '';
     const hasRound3ForUI = rows.some(r => r.attempts[3] !== undefined);
     const activeAthletes = entries.filter(x => x.status !== 'no_show').length;
-    const round3Note = (isRank && hasRound3ForUI && !isCombinedSub && activeAthletes > 8) ? `<div style="padding:6px 10px;background:#F6E4DF;border-radius:var(--radius);font-size:11px;margin-bottom:8px;border-left:3px solid #f9a825;">3차시기 완료 \u2014 상위 8명이 상단에 표시됩니다. (4\u20136차시기 진출)</div>` : '';
+    const round3Note = (isRank && hasRound3ForUI && !isCombinedSub && activeAthletes > 8) ? `<div style="padding:6px 10px;background:#F6E4DF;border-radius:var(--radius);font-size:12px;margin-bottom:8px;border-left:3px solid #f9a825;">3차시기 완료 \u2014 상위 8명이 상단에 표시됩니다. (4\u20136차시기 진출)</div>` : '';
 
     const sortBtns = `<div class="sort-toggle-bar" style="display:flex;gap:4px;margin-bottom:8px;align-items:center;">
-        <span style="font-size:11px;font-weight:700;color:var(--text-muted);">정렬:</span>
+        <span style="font-size:12px;font-weight:700;color:var(--text-muted);">정렬:</span>
         <button class="btn btn-xs ${!isRank && !isView ? 'btn-primary' : 'btn-outline'}" onclick="setFieldMode('input')" title="스몰넘버 순서">No.순</button>
         <button class="btn btn-xs ${isRank ? 'btn-primary' : 'btn-outline'}" onclick="setFieldMode('rank')" title="기록순">기록순</button>
         <button class="btn btn-xs ${isView ? 'btn-primary' : 'btn-outline'}" onclick="setFieldMode('view')" title="조망 모드">조망</button>
@@ -2140,7 +2184,7 @@ function fieldInlineChange(inp) {
         inp.style.background = 'var(--danger-light)';
     } else if (val === '-') {
         inp.style.borderColor = 'var(--text-muted)';
-        inp.style.background = '#f0f0f0';
+        inp.style.background = '#F1EFEA';
     } else {
         inp.style.borderColor = '';
         inp.style.background = '';
@@ -2260,7 +2304,7 @@ async function renderFieldHeightDetail(evt) {
     if (evt.parent_event_id) {
         const pe = state.events.find(e => e.id === evt.parent_event_id);
         parentLink = `<div class="parent-link-bar"><span class="sub-event-tag">혼성 세부종목</span>
-            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">← ${pe ? pe.name : '혼성'} 현황</a></div>`;
+            <a href="/record.html?event_id=${evt.parent_event_id}" class="btn btn-sm btn-outline">${uiChevron('left', 12)} ${pe ? pe.name : '종합경기'} 현황</a></div>`;
     }
 
     let heatTabs = state.heats.map((h, i) =>
@@ -2291,7 +2335,7 @@ async function renderFieldHeightDetail(evt) {
         <div id="height-content"></div>
         <div class="track-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
             <button class="btn btn-primary btn-sm" onclick="saveHeightAndReload()" title="현재 기록 상태를 확인하고 새로고침합니다">기록 저장</button>
-            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+            <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name}')" title="이 종목의 모든 기록을 초기화합니다" style="color:#B4232C;">기록 초기화</button>
             ${_buildCompleteUI(evt)}
         </div>`;
 
@@ -2508,14 +2552,14 @@ function renderHeightContent() {
         : rows;
 
     const sortBtns = `<div class="sort-toggle-bar" style="display:flex;gap:4px;margin-bottom:8px;align-items:center;">
-        <span style="font-size:11px;font-weight:700;color:var(--text-muted);">정렬:</span>
+        <span style="font-size:12px;font-weight:700;color:var(--text-muted);">정렬:</span>
         <button class="btn btn-xs ${!isRank ? 'btn-primary' : 'btn-outline'}" onclick="setHeightMode('input')" title="레인 순서">No.순</button>
         <button class="btn btn-xs ${isRank ? 'btn-primary' : 'btn-outline'}" onclick="setHeightMode('rank')" title="순위별 정렬">순위순</button>
         <button class="btn btn-xs btn-outline" style="margin-left:auto;" onclick="openFieldCardUpload()" title="수기 기록카드 사진을 올려 AI 로 전사하고 표에서 확인·수정 후 저장">${PaceIcons.svg('camera', { style: 'margin-right:4px' })}기록카드</button>
     </div>`;
 
     let hdr = '<th>RANK</th><th>No.</th><th>NAME / BIB</th>';
-    heights.forEach(h => { hdr += `<th class="height-col-header" style="font-size:10px;">${formatHeight(h)}<br><button class="btn-bar-delete" onclick="deleteBarHeight(${h})" title="${formatHeight(h)} 삭제">&times;</button></th>`; });
+    heights.forEach(h => { hdr += `<th class="height-col-header" style="font-size:12px;">${formatHeight(h)}<br><button class="btn-bar-delete" onclick="deleteBarHeight(${h})" title="${formatHeight(h)} 삭제">&times;</button></th>`; });
     hdr += '<th>최고</th><th>상태</th>';
 
     // 높이 열이 늘어나면 표가 화면보다 넓어진다 → 가로 스크롤 래퍼로 감싼다 (없으면 상위 overflow-x:hidden 에 잘려 드래그 불가)
@@ -2564,7 +2608,7 @@ function renderHeightContent() {
                     `<input class="height-rank-input" type="text" inputmode="numeric" value="${r.rank != null ? r.rank : ''}"
                         data-eid="${r.event_entry_id}" placeholder="—" title="순위결정전 시 직접 입력 (비우면 자동)"
                         onchange="saveHeightManualRank(this)" onfocus="this.select()"
-                        style="width:40px;text-align:center;padding:3px 2px;border:1px solid #d1d5db;border-radius:5px;font-weight:700;font-size:13px;background:${r.manual_rank != null ? '#fffbea' : '#fff'};">`;
+                        style="width:40px;text-align:center;padding:3px 2px;border:1px solid #D6D3CB;border-radius:5px;font-weight:700;font-size:13px;background:${r.manual_rank != null ? '#FEF6DC' : '#fff'};">`;
                 // Status dropdown
                 const scDropdown = `<select class="sc-select" data-eid="${r.event_entry_id}" onchange="setFieldHeightStatusCode(this)" title="DNS=불출전, DNF=미완주, DQ=실격, NM=기록없음" ${r._isNoShow ? 'disabled' : ''}>
                     <option value="">—</option><option value="DNS" ${r.status_code==='DNS'?'selected':''}>DNS</option>
@@ -2580,7 +2624,7 @@ function renderHeightContent() {
                 return `<tr class="${r.eliminated ? 'row-eliminated' : ''} ${r.status_code ? 'row-status-code' : ''} ${r._isNoShow ? 'row-dns' : ''}">
                     <td>${rankDisp}</td>
                     <td>${r.lane_number || '—'}</td>
-                    <td style="text-align:left;">${jointBadgeHTML(r)}<strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:11px;">#${bib(r.bib_number)}</span></td>
+                    <td style="text-align:left;">${jointBadgeHTML(r)}<strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:12px;">#${bib(r.bib_number)}</span></td>
                     ${cells}
                     <td>${r.bestHeight != null ? `<strong>${formatHeight(r.bestHeight)}</strong>` : '—'}</td>
                     <td>${statusCell}</td>
@@ -2839,7 +2883,7 @@ async function _renderScoreboard(container) {
 
     const hdrCols = subDefs.map(se => {
         const has = state.combinedScores.some(s => s.sub_event_order === se.order && s.raw_record > 0);
-        return `<th style="cursor:pointer;font-size:11px;min-width:55px;${has ? 'background:var(--primary-lightest);' : ''}" title="클릭하여 기록 입력" onclick="switchCombinedTab(${se.order})">${se.name}</th>`;
+        return `<th style="cursor:pointer;font-size:12px;min-width:55px;${has ? 'background:var(--primary-lightest);' : ''}" title="클릭하여 기록 입력" onclick="switchCombinedTab(${se.order})">${se.name}</th>`;
     }).join('');
 
     const rows = state.combinedEntries.map(e => {
@@ -2879,28 +2923,28 @@ async function _renderScoreboard(container) {
                         //     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 'X'/'PASS'/'-' 등 시도 마크는 status_code 가 아니므로 무시 (화이트리스트만 채택).
                         if (_validSc) {
                             const scLabel = p.status_code;
-                            return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:11px;color:var(--danger);">${scLabel}</div><div style="font-size:10px;color:var(--text-muted);">${p.points}pt</div></td>`;
+                            return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:12px;color:var(--danger);">${scLabel}</div><div style="font-size:12px;color:var(--text-muted);">${p.points}pt</div></td>`;
                         }
                         // 우선순위 2: 기존 fallback (raw=0 & points=0 인데 status_code 도 없는 옛 데이터) → NM 으로 표시
                         if (p.raw === 0 && p.points === 0)
-                            return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:11px;color:var(--danger);">NM</div><div style="font-size:10px;color:var(--text-muted);">0pt</div></td>`;
+                            return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:12px;color:var(--danger);">NM</div><div style="font-size:12px;color:var(--text-muted);">0pt</div></td>`;
                         if (p.raw == null || p.raw <= 0)
                             return `<td style="cursor:pointer;color:var(--text-muted);" onclick="switchCombinedTab(${se.order})">—</td>`;
                         const isHt = se.key && (se.key.includes('high_jump') || se.key.includes('pole_vault'));
                         const rec = se.unit === 's' ? formatTime(p.raw) : (isHt ? formatHeight(p.raw) : p.raw.toFixed(2) + 'm');
-                        return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:11px;">${rec}</div><div style="font-size:10px;color:var(--primary);">${p.points}pt</div></td>`;
+                        return `<td style="cursor:pointer;" onclick="switchCombinedTab(${se.order})"><div style="font-weight:600;font-size:12px;">${rec}</div><div style="font-size:12px;color:var(--primary);">${p.points}pt</div></td>`;
                     }).join('');
                     return `<tr><td><strong>${r.rank}</strong></td><td><strong>${bib(r.bib_number)}</strong></td>
-                        <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td>
+                        <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                         ${cells}
                         <td><strong style="color:var(--primary);font-size:14px;">${r.total > 0 ? r.total : '—'}</strong></td></tr>`;
                 }).join('')}</tbody>
             </table>
         </div>
-        <p style="margin-top:6px;font-size:11px;color:var(--text-muted);">종목명을 클릭하면 해당 종목 기록 입력으로 이동합니다.</p>
+        <p style="margin-top:6px;font-size:12px;color:var(--text-muted);">종목명을 클릭하면 해당 종목 기록 입력으로 이동합니다.</p>
         <div class="track-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             ${evt.round_status === 'completed'
-                ? `<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:#F6E4DF;border-radius:var(--radius);color:#B8432A;font-weight:600;font-size:13px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 경기 완료됨</div>
+                ? `<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:#F6E4DF;border-radius:var(--radius);color:#A63E26;font-weight:600;font-size:13px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 경기 완료됨</div>
                    <button class="btn btn-warning btn-sm" onclick="revertCombinedComplete()" title="경기 완료를 취소하고 다시 진행 중 상태로 되돌립니다">완료 취소</button>`
                 : `<button class="btn btn-success" onclick="completeCombinedEvent()" title="모든 세부종목 기록을 최종 확정하고 경기를 완료합니다"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> 모든 경기 완료</button>`}
             <button class="btn btn-sm btn-outline" onclick="repairCombinedScoresAction()" title="점수가 이상하게 표시될 때 모든 세부기록을 재계산합니다 (이전 잘못된 매핑 자동 정리)" style="margin-left:auto;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> 점수 재계산</button>
@@ -3089,7 +3133,7 @@ async function _renderSubEvent(container, subOrder) {
     if (!dbSub) dbSub = state.combinedSubEvents[subOrder - 1];
     if (!dbSub) {
         container.innerHTML = `<div class="empty-state">세부 종목을 찾을 수 없습니다 (${subOrder}/${state.combinedSubEvents.length})
-            <br><button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="switchCombinedTab(0)">← 종합 순위</button></div>`;
+            <br><button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="switchCombinedTab(0)">${uiChevron('left', 12)} 종합 순위</button></div>`;
         return;
     }
 
@@ -3102,15 +3146,15 @@ async function _renderSubEvent(container, subOrder) {
 
     container.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:8px;">
-            ${prev ? `<button class="btn btn-sm btn-outline" onclick="switchCombinedTab(${prev})">← ${subDefs[prev-1].name}</button>` : '<span></span>'}
-            <h3 style="margin:0;">${subOrder}. ${seDef.name} <span class="context-badge" style="font-size:10px;">${dbSub.category}</span></h3>
-            ${next ? `<button class="btn btn-sm btn-outline" onclick="switchCombinedTab(${next})">${subDefs[next-1].name} →</button>` : '<span></span>'}
+            ${prev ? `<button class="btn btn-sm btn-outline" onclick="switchCombinedTab(${prev})">${uiChevron('left', 12)} ${subDefs[prev-1].name}</button>` : '<span></span>'}
+            <h3 style="margin:0;">${subOrder}. ${seDef.name} <span class="context-badge" style="font-size:12px;">${dbSub.category}</span></h3>
+            ${next ? `<button class="btn btn-sm btn-outline" onclick="switchCombinedTab(${next})">${subDefs[next-1].name} ${uiChevron('right', 12)}</button>` : '<span></span>'}
         </div>
         <div id="combined-sub-area"><div class="loading-inline"><div class="loading-spinner"></div></div></div>
         <details style="margin-top:8px;"><summary style="font-weight:600;font-size:13px;cursor:pointer;">WA 점수 현황</summary>${waHtml}</details>
         <div style="margin-top:10px;display:flex;gap:6px;">
-            <button class="btn btn-outline" onclick="switchCombinedTab(0)">← 종합 순위</button>
-            ${next ? `<button class="btn btn-outline" onclick="switchCombinedTab(${next})">${subDefs[next-1].name} →</button>` : ''}
+            <button class="btn btn-outline" onclick="switchCombinedTab(0)">${uiChevron('left', 12)} 종합 순위</button>
+            ${next ? `<button class="btn btn-outline" onclick="switchCombinedTab(${next})">${subDefs[next-1].name} ${uiChevron('right', 12)}</button>` : ''}
         </div>`;
 
     // Load sub-event data and render into #combined-sub-area
@@ -3132,7 +3176,7 @@ async function _renderSubEvent(container, subOrder) {
             <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">소집실에서 선수 출석 처리를 먼저 진행하세요</p>
             <div style="margin-top:12px;display:flex;gap:6px;justify-content:center;">
                 <a href="/callroom.html?event_id=${parentEvt.id}" class="btn btn-sm btn-primary">소집실로 이동</a>
-                <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${dbSub.id}, '${dbSub.name.replace(/'/g, "\\\\'")}')" style="color:#e53e3e;">기록 초기화</button>
+                <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${dbSub.id}, '${dbSub.name.replace(/'/g, "\\\\'")}')" style="color:#B4232C;">기록 초기화</button>
             </div>
         </div>`;
         return;
@@ -3209,7 +3253,7 @@ function _renderSubTrack(area, evt, entries, results, heatId, parentId) {
         <div class="track-actions" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="_cSubTrackSaveAll(${heatId},${parentId})">기록 저장</button>
             <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${evt.id}, '${evt.name.replace(/'/g, "\\'")}')"
-                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#B4232C;">기록 초기화</button>
         </div>`;
 
     // Load existing wind for this heat
@@ -3512,7 +3556,7 @@ function _cSubFieldRender(area) {
 
                         const bestDisp = r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` :
                             (r.best != null ? `<span class="best-mark">${r.best.toFixed(2)}</span>` : '<span class="no-rank">—</span>');
-                        const bestWindDisp = (!r.status_code && r.bestWind != null && needsWind) ? `<div style="font-size:10px;color:var(--text-muted);">${formatWind(r.bestWind)}</div>` : '';
+                        const bestWindDisp = (!r.status_code && r.bestWind != null && needsWind) ? `<div style="font-size:12px;color:var(--text-muted);">${formatWind(r.bestWind)}</div>` : '';
                         const rankDisp = r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` :
                             (r.rank != null ? r.rank : '<span class="no-rank">—</span>');
 
@@ -3533,19 +3577,19 @@ function _cSubFieldRender(area) {
                             </select></td>`;
                             return `<tr class="field-row1 ${r.status_code ? 'row-status-code' : ''}">
                                 <td rowspan="2">${rankDisp}</td>
-                                <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:11px;">#${bib(r.bib_number)}</span></td>
+                                <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:12px;">#${bib(r.bib_number)}</span></td>
                                 ${distCells}
                                 <td class="att-col-best" rowspan="2">${bestDisp}${bestWindDisp}</td>
                                 ${windScCell}
                             </tr>
                             <tr class="field-row2 ${r.status_code ? 'row-status-code' : ''}">
-                                <td style="text-align:left;font-size:11px;color:var(--text-muted);">${r.team || ''}</td>
+                                <td style="text-align:left;font-size:12px;color:var(--text-muted);">${r.team || ''}</td>
                                 ${windCells}
                             </tr>`;
                         } else {
                             return `<tr class="${r.status_code ? 'row-status-code' : ''}">
                                 <td>${rankDisp}</td>
-                                <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:11px;">#${bib(r.bib_number)}</span></td>
+                                <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:12px;">#${bib(r.bib_number)}</span></td>
                                 ${distCells}<td class="att-col-best">${bestDisp}</td>${scCell}
                             </tr>`;
                         }
@@ -3569,7 +3613,7 @@ function _cSubFieldRender(area) {
         <div class="track-actions" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="_cSubFieldSaveAll()" title="기록 확인 및 저장">기록 저장</button>
             <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${_cSubFieldData.evt.id}, '${(_cSubFieldData.evt.name||'').replace(/'/g, "\\'")}')"
-                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#B4232C;">기록 초기화</button>
         </div>`;
 
     // Auto-focus the active input if it exists
@@ -3901,7 +3945,7 @@ function _cSubHeightRender(area) {
         });
 
         let hdr = '<th>RANK</th><th>NAME / BIB</th>';
-        heights.forEach(h => { hdr += `<th class="height-col-header" style="font-size:10px;">${formatHeight(h)}<br><button class="btn-bar-delete" onclick="_cSubHeightDeleteBar(${h})" title="${formatHeight(h)} 삭제">&times;</button></th>`; });
+        heights.forEach(h => { hdr += `<th class="height-col-header" style="font-size:12px;">${formatHeight(h)}<br><button class="btn-bar-delete" onclick="_cSubHeightDeleteBar(${h})" title="${formatHeight(h)} 삭제">&times;</button></th>`; });
         hdr += '<th>최고</th><th>상태</th>';
 
         contentHtml = `
@@ -3949,7 +3993,7 @@ function _cSubHeightRender(area) {
                     </select>`;
                     return `<tr class="${r.eliminated ? 'row-eliminated' : ''} ${r.status_code ? 'row-status-code' : ''} ${r._isNoShow ? 'row-dns' : ''}">
                         <td>${rankDisp}</td>
-                        <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:11px;">#${bib(r.bib_number)}</span></td>
+                        <td style="text-align:left;"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:12px;">#${bib(r.bib_number)}</span></td>
                         ${cells}
                         <td>${r.bestHeight != null ? `<strong>${formatHeight(r.bestHeight)}</strong>` : '—'}</td>
                         <td>${scDropdown}</td>
@@ -3969,7 +4013,7 @@ function _cSubHeightRender(area) {
         <div class="track-actions" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="_cSubHeightSave()" title="현재 기록 상태를 확인하고 새로고침합니다">기록 저장</button>
             <button class="btn btn-outline btn-sm" onclick="resetSubEventResults(${_cSubHeightData.evt.id}, '${(_cSubHeightData.evt.name||'').replace(/'/g, "\\'")}')"
-                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#e53e3e;">기록 초기화</button>
+                title="이 세부종목의 모든 기록과 WA 점수를 초기화합니다" style="color:#B4232C;">기록 초기화</button>
         </div>`;
 }
 
@@ -4141,7 +4185,7 @@ function showAdminKeyModal(onSubmit) {
                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                    lang="en" inputmode="text"
                    style="width:100%;padding:8px 12px;margin-top:4px;ime-mode:disabled;">
-            <div id="admin-key-ime-warn" style="display:none;color:#d97706;font-size:12px;margin-top:6px;font-weight:600;">
+            <div id="admin-key-ime-warn" style="display:none;color:#8A5A00;font-size:12px;margin-top:6px;font-weight:600;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 한글이 입력되었습니다. 키보드 <b>한/영 키</b>를 눌러 영문 모드로 전환 후 다시 입력해 주세요.
             </div>
             <div id="admin-key-modal-error" style="display:none;color:var(--danger);font-size:12px;margin-top:6px;"></div>
@@ -4278,14 +4322,14 @@ function renderQualPanel(title, isSemifinal) {
         </div>
         <div style="margin-bottom:8px;padding:8px 12px;background:#f0f4ff;border-radius:var(--radius);border-left:3px solid var(--primary);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span style="font-size:12px;font-weight:700;">자동 배분:</span>
-            <label style="font-size:11px;">Q(순위진출/조):</label>
+            <label style="font-size:12px;">Q(순위진출/조):</label>
             <input type="number" id="qual-auto-Q-per-heat" value="${defaultQPerHeat}" min="0" max="20" style="width:50px;padding:2px 6px;border:1px solid var(--gray);border-radius:4px;font-size:12px;" title="각 조에서 순위로 자동 진출하는 인원">
-            <label style="font-size:11px;">q(기록진출):</label>
+            <label style="font-size:12px;">q(기록진출):</label>
             <input type="number" id="qual-auto-q-total" value="${Math.max(0, 8 - defaultQ)}" min="0" max="20" style="width:50px;padding:2px 6px;border:1px solid var(--gray);border-radius:4px;font-size:12px;" title="순위 진출 후 나머지 기록순으로 추가 진출하는 인원">
             <button class="btn btn-sm btn-primary" onclick="autoAssignQualification()" title="입력한 인원수에 따라 자동으로 Q/q를 배정합니다">자동 배분</button>
             <button class="btn btn-sm btn-outline" onclick="clearAllQualification()" title="모든 Q/q 선택을 초기화합니다">초기화</button>
         </div>
-        <p class="qual-desc" style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">
+        <p class="qual-desc" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
             <strong>Q</strong> = 순위 자동진출 (대형큐: 조별 상위) &nbsp; <strong>q</strong> = 기록 진출 (소형큐: 나머지 기록순) &nbsp; 클릭으로 Q → q → 해제 전환
         </p>
         <div id="qual-table-container"></div>
@@ -4293,13 +4337,13 @@ function renderQualPanel(title, isSemifinal) {
             <div style="margin:10px 0;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#F6E4DF;border-radius:var(--radius);border-left:3px solid #C24A2E;">
                 <label style="font-size:12px;font-weight:700;">준결승 조 수:</label>
                 <input type="number" id="semi-group-count" value="2" min="1" max="8" style="width:60px;padding:6px 10px;border:2px solid #C24A2E;border-radius:4px;font-size:14px;font-weight:700;text-align:center;" title="생성할 준결승 조의 수를 입력하세요">
-                <span style="font-size:11px;color:var(--text-muted);">WA 규정: ≤800m 종목 조당 최대 8명, 서펜타인 시딩</span>
+                <span style="font-size:12px;color:var(--text-muted);">WA 규정: ≤800m 종목 조당 최대 8명, 서펜타인 시딩</span>
             </div>
         ` : `
             <div style="margin:10px 0;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#F6E4DF;border-radius:var(--radius);border-left:3px solid var(--green);">
                 <label style="font-size:12px;font-weight:700;">결승 조 수:</label>
                 <input type="number" id="final-group-count" value="1" min="1" max="4" style="width:60px;padding:6px 10px;border:2px solid var(--green);border-radius:4px;font-size:14px;font-weight:700;text-align:center;" title="결승 조 수 (기본 1조)">
-                <span style="font-size:11px;color:var(--text-muted);">WA 규정: 자동 레인 배정 (중앙→외곽)</span>
+                <span style="font-size:12px;color:var(--text-muted);">WA 규정: 자동 레인 배정 (중앙→외곽)</span>
             </div>
         `}
         <div class="qual-actions" style="margin-top:10px;">
@@ -4326,7 +4370,7 @@ function autoAssignQualification() {
     const _sec = document.getElementById('track-qual-section');
     if (_sec) {
         let warn = document.getElementById('qual-tie-warning');
-        if (!warn) { warn = document.createElement('div'); warn.id = 'qual-tie-warning'; warn.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:8px;background:#fdecea;border:1.5px solid #d32f2f;color:#8b1a1a;font-size:13px;font-weight:600;line-height:1.6;'; _sec.insertBefore(warn, _sec.firstChild); }
+        if (!warn) { warn = document.createElement('div'); warn.id = 'qual-tie-warning'; warn.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:8px;background:#F9E3E5;border:1.5px solid #d32f2f;color:#B4232C;font-size:13px;font-weight:600;line-height:1.6;'; _sec.insertBefore(warn, _sec.firstChild); }
         if (_aq.ties.length) {
             const nameOf = id => { const r = _qualAllRows.find(x => x.event_entry_id === id); return r ? `${r.name}(${r.heat_number}조 ${formatTime(r.time_seconds)})` : id; };
             _aq.ties.forEach(t => t.ids.forEach(id => { const r = _qualAllRows.find(x => x.event_entry_id === id); if (r) r.tieWarn = true; }));
@@ -4400,12 +4444,12 @@ function renderQualTable(heatFilter) {
                     <td>${r.heat_number}조</td>
                     <td><strong>${bib(r.bib_number)}</strong></td>
                     <td style="text-align:left;">${r.name}</td>
-                    <td style="font-size:11px;text-align:left;">${r.team || ''}</td>
+                    <td style="font-size:12px;text-align:left;">${r.team || ''}</td>
                     <td>${r.time_seconds != null ? formatTime(r.time_seconds) : '—'}</td>
                 </tr>`;
             }).join('')}</tbody>
         </table>
-        <div style="margin-top:6px;font-size:11px;color:var(--text-muted);">
+        <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">
             총 ${sorted.length}명 / Q(순위): ${_qualAllRows.filter(r => r.qual === 'Q').length}명, q(기록): ${_qualAllRows.filter(r => r.qual === 'q').length}명
         </div>`;
 }
@@ -4465,28 +4509,28 @@ async function showLaneAssignmentReview(finalEventId, athleteCount) {
         let html = `
         <div class="lane-review-overlay" id="lane-review-overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
             <div style="background:white;border-radius:12px;max-width:800px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-                <div style="padding:20px 24px;border-bottom:1px solid #e5e7eb;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border-radius:12px 12px 0 0;">
-                    <h3 style="margin:0;font-size:16px;color:#166534;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 결승 라운드 생성 완료</h3>
-                    <p style="margin:4px 0 0;font-size:13px;color:#15803d;">${data.event_name} — ${athleteCount}명 진출 / WA ${data.pattern_label || '기본'} 레인 배정</p>
+                <div style="padding:20px 24px;border-bottom:1px solid #E4E1DA;background:linear-gradient(135deg,#E3F1E8,#E3F1E8);border-radius:12px 12px 0 0;">
+                    <h3 style="margin:0;font-size:16px;color:#17723F;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 결승 라운드 생성 완료</h3>
+                    <p style="margin:4px 0 0;font-size:13px;color:#17723F;">${data.event_name} — ${athleteCount}명 진출 / WA ${data.pattern_label || '기본'} 레인 배정</p>
                 </div>
                 <div style="padding:16px 24px;">
-                    <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">
+                    <p style="font-size:12px;color:#5F5C56;margin-bottom:12px;">
                         WA 규정에 따라 자동 레인 배정이 완료되었습니다. 각 선수의 배정 사유를 확인하고, 필요 시 레인을 수정할 수 있습니다.
                     </p>`;
 
         for (const heat of data.heats) {
             html += `<div style="margin-bottom:16px;">`;
             if (data.heats.length > 1) {
-                html += `<h4 style="font-size:13px;color:#374151;margin-bottom:8px;padding:4px 0;border-bottom:1px solid #e5e7eb;">${heat.heat_name}</h4>`;
+                html += `<h4 style="font-size:13px;color:#4A4743;margin-bottom:8px;padding:4px 0;border-bottom:1px solid #E4E1DA;">${heat.heat_name}</h4>`;
             }
             html += `<table style="width:100%;border-collapse:collapse;font-size:12px;">
                 <thead>
-                    <tr style="background:#f9fafb;">
-                        <th style="padding:6px 8px;text-align:center;border:1px solid #e5e7eb;width:60px;">레인</th>
-                        <th style="padding:6px 8px;text-align:left;border:1px solid #e5e7eb;width:50px;">배번</th>
-                        <th style="padding:6px 8px;text-align:left;border:1px solid #e5e7eb;">이름</th>
-                        <th style="padding:6px 8px;text-align:left;border:1px solid #e5e7eb;">소속</th>
-                        <th style="padding:6px 8px;text-align:left;border:1px solid #e5e7eb;">배정 사유</th>
+                    <tr style="background:#FAF9F6;">
+                        <th style="padding:6px 8px;text-align:center;border:1px solid #E4E1DA;width:60px;">레인</th>
+                        <th style="padding:6px 8px;text-align:left;border:1px solid #E4E1DA;width:50px;">배번</th>
+                        <th style="padding:6px 8px;text-align:left;border:1px solid #E4E1DA;">이름</th>
+                        <th style="padding:6px 8px;text-align:left;border:1px solid #E4E1DA;">소속</th>
+                        <th style="padding:6px 8px;text-align:left;border:1px solid #E4E1DA;">배정 사유</th>
                     </tr>
                 </thead>
                 <tbody>`;
@@ -4497,22 +4541,22 @@ async function showLaneAssignmentReview(finalEventId, athleteCount) {
                     laneOptions += `<option value="${l}"${l === e.lane_number ? ' selected' : ''}>${l}</option>`;
                 }
                 html += `<tr>
-                    <td style="padding:6px 8px;text-align:center;border:1px solid #e5e7eb;">
-                        <select data-heat-entry-id="${e.heat_entry_id}" class="lane-review-select" style="width:48px;text-align:center;padding:2px 4px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;">
+                    <td style="padding:6px 8px;text-align:center;border:1px solid #E4E1DA;">
+                        <select data-heat-entry-id="${e.heat_entry_id}" class="lane-review-select" style="width:48px;text-align:center;padding:2px 4px;border:1px solid #D6D3CB;border-radius:4px;font-size:12px;">
                             ${laneOptions}
                         </select>
                     </td>
-                    <td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:600;">${e.bib_number || '—'}</td>
-                    <td style="padding:6px 8px;border:1px solid #e5e7eb;">${e.name || '—'}</td>
-                    <td style="padding:6px 8px;border:1px solid #e5e7eb;color:#6b7280;">${e.team || '—'}</td>
-                    <td style="padding:6px 8px;border:1px solid #e5e7eb;font-size:11px;color:#6366f1;">${e.reason}</td>
+                    <td style="padding:6px 8px;border:1px solid #E4E1DA;font-weight:600;">${e.bib_number || '—'}</td>
+                    <td style="padding:6px 8px;border:1px solid #E4E1DA;">${e.name || '—'}</td>
+                    <td style="padding:6px 8px;border:1px solid #E4E1DA;color:#5F5C56;">${e.team || '—'}</td>
+                    <td style="padding:6px 8px;border:1px solid #E4E1DA;font-size:12px;color:#6366f1;">${e.reason}</td>
                 </tr>`;
             }
             html += `</tbody></table></div>`;
         }
 
         html += `</div>
-                <div style="padding:16px 24px;border-top:1px solid #e5e7eb;display:flex;gap:8px;justify-content:flex-end;">
+                <div style="padding:16px 24px;border-top:1px solid #E4E1DA;display:flex;gap:8px;justify-content:flex-end;">
                     <button class="btn btn-outline btn-sm" onclick="closeLaneReview(${finalEventId})" style="padding:8px 16px;">변경 없이 닫기</button>
                     <button class="btn btn-primary btn-sm" onclick="saveLaneReview(${finalEventId})" style="padding:8px 16px;">레인 저장 및 확인</button>
                 </div>
@@ -4609,7 +4653,7 @@ async function approveSemifinalQualification() {
 function _buildCompleteUI(evt) {
     // NOTE: 한글 깨짐 이슈로 "결과 이미지" 다운로드 버튼은 제거함 (PDF 결과지로 대체)
     if (evt.round_status === 'completed') {
-        return `<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:#F6E4DF;border-radius:var(--radius);color:#B8432A;font-weight:600;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 경기 완료됨</div>
+        return `<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:#F6E4DF;border-radius:var(--radius);color:#A63E26;font-weight:600;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg> 경기 완료됨</div>
                 <button class="btn btn-warning btn-sm" onclick="revertRoundComplete()" title="경기 완료를 취소하고 다시 진행 중 상태로 되돌립니다">완료 취소</button>
                 ${(evt.round_type === 'final' && !evt.parent_event_id) ? `<button class="btn btn-primary btn-sm" onclick="downloadAwardDocx()" title="1~3위 상장을 워드 파일(.docx)로 받습니다. 워드·한글에서 열어 내용을 고칠 수 있고, 문구는 관리자 → 상장관리에서 바꿉니다">상장 출력</button>` : ''}`;
     }
@@ -4832,12 +4876,12 @@ async function showHeatEditModal(evt) {
                 <tr data-entry-id="${e.event_entry_id}" data-heat-id="${h.id}">
                     <td style="font-size:12px;"><strong>${bib(e.bib_number)}</strong></td>
                     <td style="text-align:left;font-size:12px;">${e.name}</td>
-                    <td style="font-size:11px;">${e.team || ''}</td>
+                    <td style="font-size:12px;">${e.team || ''}</td>
                     <td><input type="number" class="lane-edit-input" value="${e.lane_number || ''}" min="1" ${isShort ? 'max="8"' : ''} 
                         style="width:50px;padding:4px;border:1px solid var(--gray);border-radius:4px;text-align:center;font-size:13px;font-weight:700;"
                         data-entry-id="${e.event_entry_id}" data-heat-id="${h.id}"></td>
                     <td>
-                        <select class="heat-move-select" data-entry-id="${e.event_entry_id}" data-current-heat="${h.id}" style="padding:2px 4px;font-size:11px;border:1px solid var(--gray);border-radius:4px;">
+                        <select class="heat-move-select" data-entry-id="${e.event_entry_id}" data-current-heat="${h.id}" style="padding:2px 4px;font-size:12px;border:1px solid var(--gray);border-radius:4px;">
                             ${heats.map(h2 => `<option value="${h2.id}" ${h2.id === h.id ? 'selected' : ''}>${h2.heat_name || ('Heat ' + h2.heat_number)}</option>`).join('')}
                         </select>
                     </td>
@@ -4847,7 +4891,7 @@ async function showHeatEditModal(evt) {
             heatsHtml += `
                 <div class="heat-edit-group" style="margin-bottom:16px;">
                     <h4 style="margin:0 0 6px;padding:4px 8px;background:var(--gray-light);border-radius:4px;">
-                        ${h.heat_name || ('Heat ' + h.heat_number)} <span style="font-size:11px;color:var(--text-muted);">(${h.entries.length}명${isShort ? ', 최대 8명' : ''})</span>
+                        ${h.heat_name || ('Heat ' + h.heat_number)} <span style="font-size:12px;color:var(--text-muted);">(${h.entries.length}명${isShort ? ', 최대 8명' : ''})</span>
                     </h4>
                     <table class="data-table" style="font-size:12px;">
                         <thead><tr><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th>레인</th><th>조 이동</th></tr></thead>
@@ -4860,7 +4904,7 @@ async function showHeatEditModal(evt) {
             <div class="modal" style="max-width:750px;max-height:85vh;overflow-y:auto;">
                 <div class="modal-header">
                     <div class="modal-title">${evt.name} ${fmtRound(evt.round_type)} — 조 편성 / 레인 수정</div>
-                    <div style="font-size:11px;color:var(--text-muted);">WA 규정: 상위 시드 → 중앙 레인 3~6, 하위 시드 → 외곽 1,2,7,8</div>
+                    <div style="font-size:12px;color:var(--text-muted);">WA 규정: 상위 시드 → 중앙 레인 3~6, 하위 시드 → 외곽 1,2,7,8</div>
                 </div>
                 <div class="modal-form" style="padding:0 16px;">
                     ${heatsHtml}

@@ -310,13 +310,17 @@ app.use((req, res, next) => {
 //   같은 IP 의 심판 기록 저장까지 '요청이 너무 많습니다'로 막혔다. 키가 확인된 요청(심판·운영진)은 관중과 묶이지 않는다.
 //   '확인된 키' = 이 서버가 뜬 뒤 실제 권한 검사를 한 번이라도 통과한 키(lib/keyMemo.js isVerified, bcrypt 를 돌리지 않는다).
 //   아무 값이나 헤더에 넣어서는 따로 세어지지 않는다 → 한도를 피하는 길이 되지 않는다.
+//   (2026-12-17 검토) 기본 운영키처럼 여러 기기가 키 하나를 같이 쓰면 그 기기들이 한 묶음이 된다 → 확인된 키의 한도는 IP 한도의 4배(RATE_LIMIT_MAX_STAFF).
 const { ipKeyGenerator } = rateLimit;      // IPv6 는 /56 단위로 묶는다(주소를 바꿔 가며 한도를 피하지 못하게)
+const RATE_MAX_IP = parseInt(process.env.RATE_LIMIT_MAX || '3000', 10);                             // IP당 분당 한도(기본 3000, 부하측정 시 env로 상향)
+const RATE_MAX_STAFF = parseInt(process.env.RATE_LIMIT_MAX_STAFF || String(RATE_MAX_IP * 4), 10);   // 확인된 운영키·관리자 키당 분당 한도
+const _rateStaffKey = req => { const k = req.headers['x-admin-key']; return (typeof k === 'string' && KeyMemo.isVerified(k)) ? k : null; };
 app.use(rateLimit({
     windowMs: 60 * 1000,   // 1분
-    max: parseInt(process.env.RATE_LIMIT_MAX || '3000', 10),  // IP당(확인된 키는 키당) 분당 한도(기본 3000, 부하측정 시 env로 상향)
+    max: (req) => _rateStaffKey(req) ? RATE_MAX_STAFF : RATE_MAX_IP,
     keyGenerator: (req) => {
-        const k = req.headers['x-admin-key'];
-        if (typeof k === 'string' && KeyMemo.isVerified(k)) return 'key:' + KeyMemo.fingerprint(k);
+        const k = _rateStaffKey(req);
+        if (k) return 'key:' + KeyMemo.fingerprint(k);
         return ipKeyGenerator(req.ip || '');
     },
     message: { error: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.' }
@@ -2434,20 +2438,45 @@ async function verifyJudgeLogin(judgeName, key) {
 //   예전엔 모든 신호를 모든 화면에 보냈고, 대시보드는 신호마다 API 6개를 다시 불렀다 — 심판이 기록 하나를 저장하면
 //   다른 대회를 보는 관중까지 전부 서버를 다시 두드렸다(관중 500명 = 저장 한 건에 요청 3,000개).
 //   구독하지 않은 화면(관리자·옛 화면)과 대회를 알 수 없는 신호는 예전처럼 전부 받는다.
+//   (2026-12-17 검토) 조직 칸막이: 대회를 구독하지 않은 연결은 예전엔 모든 조직의 신호를 받았다 → 연결이 들어온 호스트의 조직 대회 것만.
+//   무인증 채널이라 운영자 이름(judge_name · performed_by)은 싣지 않는다(UX_RULES §19) — 방송 오버레이용 WebSocket 은 따로 간다.
 let sseClients = [];
-function _sseSend(eventType, data, comp) {
-    const payload = (comp && data && typeof data === 'object' && !Array.isArray(data) && data.competition_id == null) ? { ...data, competition_id: comp } : data;
+const SSE_PRIVATE_KEYS = ['judge_name', 'performed_by'];
+const _compOrgCache = new Map();     // 대회 id → { org, at }
+const COMP_ORG_TTL_MS = 5 * 60 * 1000;
+/** DB 를 묻지 않고 알 수 있으면 조직 id(없는 대회면 null), 물어봐야 하면 undefined */
+function _compOrgKnown(comp) { const hit = _compOrgCache.get(Number(comp)); return (hit && Date.now() - hit.at < COMP_ORG_TTL_MS) ? hit.org : undefined; }
+async function _compOrgOf(comp) {
+    const known = _compOrgKnown(comp);
+    if (known !== undefined) return known;
+    let org = null;
+    try { const row = await db.get('SELECT organization_id FROM competition WHERE id=?', comp); org = row ? Number(row.organization_id || 1) : null; } catch (e) { org = null; }
+    if (_compOrgCache.size > 2000) _compOrgCache.clear();
+    _compOrgCache.set(Number(comp), { org, at: Date.now() });
+    return org;
+}
+function _sseSend(eventType, data, comp, org) {
+    let payload = data;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+        payload = { ...data };
+        for (const k of SSE_PRIVATE_KEYS) delete payload[k];
+        if (comp && payload.competition_id == null) payload.competition_id = comp;
+    }
     const msg = `event: ${eventType}\ndata: ${JSON.stringify(payload)}\n\n`;
     sseClients = sseClients.filter(c => {
-        if (comp && c._compId && c._compId !== Number(comp)) return true;      // 다른 대회를 보는 화면 — 보내지 않고 연결은 유지
+        if (comp) {
+            if (c._compIds) { if (!c._compIds.has(Number(comp))) return true; }       // 대회를 구독한 화면 — 그 대회(와 합동 대회) 것만. 보내지 않고 연결은 유지
+            else if (c._orgId !== org) return true;                                    // 구독하지 않은 화면 — 자기 조직 대회 것만
+        }
         try { c.write(msg); return true; }
         catch { return false; }
     });
 }
 function broadcastSSE(eventType, data) {
     const known = _wsCompKnown(data);
-    if (known !== undefined) _sseSend(eventType, data, known);                 // 대회를 이미 안다(또는 알 길이 없다) → 바로 보낸다
-    else _wsCompOf(data).then(comp => _sseSend(eventType, data, comp), () => _sseSend(eventType, data, null));
+    const orgKnown = known ? _compOrgKnown(known) : null;
+    if (known !== undefined && orgKnown !== undefined) _sseSend(eventType, data, known, orgKnown);   // 대회·조직을 이미 안다(또는 알 길이 없다) → 바로 보낸다
+    else (async () => { let comp = null, org = null; try { comp = await _wsCompOf(data); if (comp) org = await _compOrgOf(comp); } catch (e) { comp = null; org = null; } _sseSend(eventType, data, comp, org); })();
     // Also forward to WebSocket scoreboard clients — 구독한 대회의 것만 (예전엔 모든 대회의 모든 변경을 모든 오버레이에 보내
     // 오버레이마다 8번의 DB 조회를 되풀이하게 했다). 대회를 알 수 없는 이벤트는 전체 전송(예전과 같음).
     if (typeof wsClients !== 'undefined' && ['result_update', 'wind_update', 'height_update', 'event_status_changed', 'event_completed', 'heat_update', 'entry_status', 'callroom_complete'].includes(eventType)) {
@@ -2456,7 +2485,7 @@ function broadcastSSE(eventType, data) {
 }
 const _wsCompCache = new Map();      // 'e:<event_id>' | 'h:<heat_id>' → { comp, at }
 const WS_COMP_TTL_MS = 60 * 1000;    // SQLite 는 지운 행의 id 를 다시 쓸 수 있다 → 오래 믿지 않는다
-const _wsCompKey = data => (data && typeof data === 'object') ? (data.event_id ? 'e:' + data.event_id : data.heat_id ? 'h:' + data.heat_id : null) : null;
+const _wsCompKey = data => (data && typeof data === 'object') ? (data.event_id ? 'e:' + data.event_id : data.heat_id ? 'h:' + data.heat_id : data.event_entry_id ? 'ee:' + data.event_entry_id : null) : null;
 /** DB 를 묻지 않고 알 수 있으면 대회 id(또는 null = 알 길 없음), 물어봐야 하면 undefined */
 function _wsCompKnown(data) {
     if (!data || typeof data !== 'object') return null;
@@ -2473,7 +2502,8 @@ async function _wsCompOf(data) {
     let comp = null;
     try {
         const row = data.event_id ? await db.get('SELECT competition_id FROM event WHERE id=?', data.event_id)
-            : await db.get('SELECT e.competition_id FROM heat h JOIN event e ON e.id=h.event_id WHERE h.id=?', data.heat_id);
+            : data.heat_id ? await db.get('SELECT e.competition_id FROM heat h JOIN event e ON e.id=h.event_id WHERE h.id=?', data.heat_id)
+            : await db.get('SELECT e.competition_id FROM event_entry ee JOIN event e ON e.id=ee.event_id WHERE ee.id=?', data.event_entry_id);   // 명단 신호(entry_status · combined_update)에 종목이 빠져 있어도 대회를 안다
         comp = row ? row.competition_id : null;
     } catch (e) { comp = null; }
     if (_wsCompCache.size > 5000) _wsCompCache.clear();
@@ -3354,7 +3384,7 @@ app.post('/api/heat-entries/add', async (req, res) => {
     const maxLaneRow = await db.get('SELECT MAX(lane_number) AS mx FROM heat_entry WHERE heat_id=?', heat_id);
     const maxLane = (maxLaneRow && maxLaneRow.mx) || 0;
     await db.run('INSERT INTO heat_entry (heat_id, event_entry_id, lane_number) VALUES (?, ?, ?)', heat_id, entry.id, maxLane + 1);
-    broadcastSSE('entry_status', { event_entry_id: entry.id, status: entry.status });
+    broadcastSSE('entry_status', { event_entry_id: entry.id, event_id: Number(event_id), heat_id: Number(heat_id), status: entry.status });   // 어느 조의 일인지 싣는다 — 없으면 모든 대회의 화면이 받는다
     res.json({ success: true, entry });
 });
 
@@ -3370,7 +3400,15 @@ app.get('/api/sse', (req, res) => {
     // X-Accel-Buffering: no — 앞단 nginx 도 이 응답은 모으지 말고 바로 넘기게 한다.
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'Access-Control-Allow-Origin': '*' });
     res.write('event: connected\ndata: {}\n\n');
-    res._compId = parseInt(req.query.competition_id, 10) || null;     // 대회 구독 — 그 대회의 신호만 받는다 (없으면 전부)
+    // 대회 구독 — 그 대회의 신호만 받는다(조직 가드가 competition_id 를 이미 확인했다). 구독이 없으면 이 호스트 조직의 대회 것만.
+    res._orgId = Number((req.org && req.org.id) || 1);
+    const _first = parseInt(req.query.competition_id, 10) || null;
+    res._compIds = _first ? new Set([_first]) : null;
+    // 합동 종목: 함께 뛰는 다른 대회의 신호도 받는다(?also=7,9) — 같은 조직의 대회만 받아 준다
+    if (_first && req.query.also) {
+        const also = String(req.query.also).split(',').map(x => parseInt(x, 10)).filter(Boolean).slice(0, 8);
+        (async () => { for (const id of also) { try { if ((await _compOrgOf(id)) === res._orgId) res._compIds.add(id); } catch (e) {} } })();
+    }
     sseClients.push(res);
     // Keep-alive heartbeat every 30s to prevent proxy timeouts
     const heartbeat = setInterval(() => { try { res.write(':heartbeat\n\n'); } catch(e) { clearInterval(heartbeat); } }, 30000);
@@ -3389,13 +3427,24 @@ app.get('/api/public/events', async (req, res) => {
 //   competition_id 를 주면 그 대회 것만, 개수 제한 없이 (2026-12-16) — 예전엔 모든 대회를 통틀어 최근 50건만 돌려줘,
 //   종목이 50개를 넘는 대회나 두 대회가 같은 날 열리면 먼저 소집을 마친 종목이 대시보드에서 '소집 완료' 표시를 잃었다.
 //   감사 로그 전체를 LIKE 로 훑던 것도 대회 인덱스(idx_audit_log_comp)로 좁혀진다. competition_id 없이 부르면 예전 그대로.
+//   (2026-12-17) 소집 완료를 되돌린 종목(callroom_revert)은 뺀다 — 종목마다 가장 최근 줄(완료 / 되돌림)이 지금 상태다.
+//   예전엔 완료 줄만 세어, 되돌린 종목도 '소집 완료'(LIVE 버튼)로 남았다(대회별 전부를 읽게 되면서 대회 내내 남게 됐다).
 app.get('/api/public/callroom-status', async (req, res) => {
     const compId = parseInt(req.query.competition_id, 10);
+    const WHERE = "table_name='event' AND (new_values LIKE '%callroom_complete%' OR new_values LIKE '%callroom_revert%')";
     const logs = compId
-        ? await db.all("SELECT record_id, new_values FROM audit_log WHERE competition_id=? AND table_name='event' AND new_values LIKE '%callroom_complete%' ORDER BY created_at DESC", compId)
-        : await db.all("SELECT * FROM audit_log WHERE table_name='event' AND new_values LIKE '%callroom_complete%' ORDER BY created_at DESC LIMIT 50");
-    const completedIds = new Set();
-    logs.forEach(l => { try { const nv = JSON.parse(l.new_values); if (nv && nv.action === 'callroom_complete') completedIds.add(l.record_id); } catch {} });
+        ? await db.all(`SELECT record_id, new_values FROM audit_log WHERE competition_id=? AND ${WHERE} ORDER BY created_at DESC, id DESC`, compId)
+        : await db.all(`SELECT record_id, new_values FROM audit_log WHERE ${WHERE} ORDER BY created_at DESC, id DESC LIMIT 50`);
+    const completedIds = new Set(), decided = new Set();
+    logs.forEach(l => {
+        if (decided.has(l.record_id)) return;                      // 이미 더 최근 줄을 봤다
+        try {
+            const nv = JSON.parse(l.new_values);
+            if (!nv || (nv.action !== 'callroom_complete' && nv.action !== 'callroom_revert')) return;
+            decided.add(l.record_id);
+            if (nv.action === 'callroom_complete') completedIds.add(l.record_id);
+        } catch {}
+    });
     res.json({ completed_event_ids: Array.from(completedIds) });
 });
 
@@ -7555,7 +7604,7 @@ const _bootReady = _pgBootAsync();
 // Export app/server for tests; only auto-listen when run directly (node server.js)
 // db 도 노출 — 테스트에서 격리 DB에 픽스처를 직접 삽입하기 위함 (운영에선 미사용)
 if (require.main !== module) {
-    module.exports = { app, server, db, calcWAPoints, WA_TABLES, DECATHLON_KEYS, HEPTATHLON_KEYS, PENTATHLON_M_KEYS, PENTATHLON_F_KEYS, waKeysFor, ready: _bootReady };
+    module.exports = { app, server, db, calcWAPoints, WA_TABLES, DECATHLON_KEYS, HEPTATHLON_KEYS, PENTATHLON_M_KEYS, PENTATHLON_F_KEYS, waKeysFor, broadcastSSE, ready: _bootReady };
 } else
 server.listen(PORT, '0.0.0.0', async () => {
     await _bootReady;

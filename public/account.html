@@ -37,7 +37,7 @@
         .top-bar .accent { color: var(--brand-gold); }
         .top-bar .back {
             font-size: 13px;
-            color: #6a5e50;
+            color: #5F5C56;
             text-decoration: none;
             padding: 8px 12px;
             border-radius: 8px;
@@ -79,7 +79,7 @@
         }
         .info-row:last-child { border-bottom: none; }
         .info-row .label {
-            color: #7a7066;
+            color: #6B6862;
             font-size: 13px;
         }
         .info-row .value {
@@ -90,13 +90,13 @@
             display: inline-block;
             padding: 2px 10px;
             border-radius: 10px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             letter-spacing: 0.5px;
         }
         .badge.admin { background: #fdf0e0; color: #9a5500; }
         .badge.operation { background: #e6f3fb; color: #1f6791; }
-        .badge.viewer { background: #f0eee5; color: #6a5e50; }
+        .badge.viewer { background: #f0eee5; color: #5F5C56; }
 
         .field {
             display: flex;
@@ -107,7 +107,7 @@
         .field label {
             font-size: 13px;
             font-weight: 600;
-            color: #4a4035;
+            color: #4A4743;
         }
         .field input {
             width: 100%;
@@ -142,7 +142,7 @@
         .btn-ghost {
             padding: 10px 18px;
             background: transparent;
-            color: #6a5e50;
+            color: #5F5C56;
             border: 1.5px solid #e0d8c8;
             border-radius: 10px;
             font-size: 14px;
@@ -152,7 +152,7 @@
         .btn-danger {
             padding: 10px 16px;
             background: #fff;
-            color: #c0392b;
+            color: #B4232C;
             border: 1.5px solid #e8b5ad;
             border-radius: 10px;
             font-size: 13px;
@@ -175,12 +175,12 @@
             line-height: 1.5;
             margin-top: 8px;
         }
-        .msg.error { display: block; background: #fff2f0; color: #c0392b; border: 1px solid #f5cdc6; }
-        .msg.success { display: block; background: #f0f9ed; color: #2d7a2d; border: 1px solid #c6e3b8; }
+        .msg.error { display: block; background: #fff2f0; color: #B4232C; border: 1px solid #f5cdc6; }
+        .msg.success { display: block; background: #f0f9ed; color: #17723F; border: 1px solid #c6e3b8; }
         .empty-state {
             text-align: center;
             padding: 40px 20px;
-            color: #8a7e6f;
+            color: #6B6862;
             font-size: 14px;
         }
         .empty-state a {
@@ -198,18 +198,18 @@
     <div class="container">
         <div class="top-bar">
             <h1>PACE <span class="accent">RISE</span> · 내 계정</h1>
-            <a href="/" class="back">← 메인</a>
+            <a href="/" class="back" style="display:inline-flex;align-items:center;gap:4px;"><svg class="ui-icon" width="12" height="12" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 12L18 24l12 12"/></svg><span>메인</span></a>
         </div>
 
         <!-- 로딩/비로그인 안내 -->
-        <div id="loading" class="card" style="text-align:center;color:#8a7e6f;">
+        <div id="loading" class="card" style="text-align:center;color:#6B6862;">
             계정 정보를 불러오는 중...
         </div>
 
         <div id="empty" class="card" style="display:none;">
             <div class="empty-state">
                 로그인이 필요합니다.<br><br>
-                <a href="/login.html?redirect=/account.html">로그인 페이지로 이동 →</a>
+                <a href="/login.html?redirect=/account.html">로그인 페이지로 이동</a>
             </div>
         </div>
 
@@ -246,14 +246,14 @@
             </div>
             <div class="info-row">
                 <span class="label">계정 생성일</span>
-                <span class="value" id="acc-created" style="font-size:12px;color:#8a7e6f;">—</span>
+                <span class="value" id="acc-created" style="font-size:12px;color:#6B6862;">—</span>
             </div>
         </div>
 
         <!-- 비밀번호 변경 -->
         <div id="pw-card" class="card" style="display:none;">
             <h2>비밀번호 변경</h2>
-            <p style="font-size:12px;color:#8a7e6f;line-height:1.6;margin:-6px 0 14px;">
+            <p style="font-size:12px;color:#6B6862;line-height:1.6;margin:-6px 0 14px;">
                 변경 후 모든 기기에서 자동 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.
             </p>
             <form id="pwForm" onsubmit="return false;">
@@ -286,7 +286,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                 <div>
                     <div style="font-size:14px;font-weight:600;color:var(--brand-dark);">현재 세션</div>
-                    <div style="font-size:12px;color:#8a7e6f;margin-top:2px;">JWT 1시간 / Refresh 30일</div>
+                    <div style="font-size:12px;color:#6B6862;margin-top:2px;">JWT 1시간 / Refresh 30일</div>
                 </div>
                 <button class="btn-danger" id="logoutBtn">이 기기에서 로그아웃</button>
             </div>

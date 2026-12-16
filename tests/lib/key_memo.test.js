@@ -66,4 +66,17 @@ describe('keyMemo.isVerified — 요청 한도 묶음을 고를 때만 쓴다', 
         m.clear();
         expect(m.isVerified('correct-horse')).toBe(false);
     });
+    it('표시는 마지막으로 맞다고 답한 뒤 10분만 유효 — 폐기된 키는 저절로 빠지고, 계속 쓰는 키는 유지된다', () => {
+        let t = 1_000_000; const m = create(2000, { now: () => t });
+        m.match('correct-horse', HASH);
+        expect(m.isVerified('correct-horse')).toBe(true);
+        t += 9 * 60 * 1000; expect(m.isVerified('correct-horse')).toBe(true);
+        m.match('correct-horse', HASH);                                 // 계속 쓰는 키 — 기억에서 답해도(계산 없이) 표시는 새로 찍힌다
+        const computed = m.stats.computed;
+        t += 9 * 60 * 1000; expect(m.isVerified('correct-horse')).toBe(true);
+        expect(m.stats.computed).toBe(computed);
+        t += 2 * 60 * 1000; expect(m.isVerified('correct-horse')).toBe(false);   // 그 뒤로 맞다는 답이 없었다(키 폐기 = 해시가 사라져 더는 비교되지 않는다)
+        m.match('correct-horse', HASH2);                                // 다른 해시와는 틀리다 → 표시되지 않는다
+        expect(m.isVerified('correct-horse')).toBe(false);
+    });
 });

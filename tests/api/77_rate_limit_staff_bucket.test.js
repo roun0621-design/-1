@@ -37,9 +37,10 @@ describe('요청 한도 묶음', () => {
         expect((await request(app).get('/api/health')).status).toBe(429);
     });
 
-    it('키 묶음에도 같은 한도가 있다 (무제한이 아니다)', async () => {
-        let last = null;
-        for (let i = 0; i < LIMIT + 5; i++) last = await request(app).get('/api/health').set('x-admin-key', OP);
+    it('키 묶음의 한도는 IP 한도의 4배 — 키 하나를 여러 기기가 같이 쓰기 때문 · 무제한은 아니다', async () => {
+        let last = null, ok = 0;
+        for (let i = 0; i < LIMIT * 4 + 5; i++) { last = await request(app).get('/api/health').set('x-admin-key', OP); if (last.status === 200) ok++; }
+        expect(ok).toBeGreaterThan(LIMIT * 2);           // IP 한도(30)를 훌쩍 넘겨도 통한다 (앞 테스트에서 쓴 몇 건 제외)
         expect(last.status).toBe(429);
     });
 });

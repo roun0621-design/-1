@@ -138,6 +138,19 @@ describe('소집 완료 목록 /api/public/callroom-status', () => {
         const o = await request(app).get(`/api/public/callroom-status?competition_id=${other}`);
         expect(o.body.completed_event_ids).toEqual([events.other]);
     });
+    it('소집 완료를 되돌린 종목은 빠진다 — 다시 완료하면 다시 들어온다', async () => {
+        const eid = events[3].id;
+        const log = (action, at) => db.run('INSERT INTO audit_log (competition_id, table_name, record_id, action, old_values, new_values, performed_by, created_at) VALUES (?,?,?,?,?,?,?,?)',
+            comp, 'event', eid, 'UPDATE', '{}', JSON.stringify({ action, round_status: action === 'callroom_revert' ? 'heats_generated' : 'in_progress', batch: true }), '소집', at);
+        await log('callroom_revert', '2026-12-01 12:00:00');
+        let r = await request(app).get(`/api/public/callroom-status?competition_id=${comp}`);
+        expect(r.body.completed_event_ids).not.toContain(eid);
+        expect(r.body.completed_event_ids.length).toBe(N_EVENTS - 1);
+        await log('callroom_complete', '2026-12-01 12:05:00');
+        r = await request(app).get(`/api/public/callroom-status?competition_id=${comp}`);
+        expect(r.body.completed_event_ids).toContain(eid);
+        expect(r.body.completed_event_ids.length).toBe(N_EVENTS);
+    });
     it('대회 없이 부르면 예전 그대로(최근 50건) · 이상한 값도 오류 없이', async () => {
         const r = await request(app).get('/api/public/callroom-status');
         expect(r.status).toBe(200);

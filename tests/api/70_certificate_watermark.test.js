@@ -18,7 +18,7 @@ function pageContent(buf) {
     const s = buf.toString('latin1'); const re = /stream\r?\n/g; let m; const chunks = [];
     while ((m = re.exec(s))) {
         const start = m.index + m[0].length; const end = s.indexOf('endstream', start); if (end < 0) break;
-        const raw = Buffer.from(s.slice(start, end).replace(/\r?\n$/, ''), 'latin1');
+        const raw = Buffer.from(s.slice(start, end).replace(/\n$/, ''), 'latin1');   // pdfkit 은 데이터 뒤에 \n 하나만 붙인다 — \r 까지 지우면 압축 데이터가 0x0D 로 끝나는 날(발급일이 본문에 찍힌다) 한 바이트가 잘려 풀리지 않는다
         let txt = ''; try { txt = zlib.inflateSync(raw).toString('latin1'); } catch (e) { txt = raw.toString('latin1'); }
         chunks.push(txt); re.lastIndex = end;
     }

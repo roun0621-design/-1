@@ -113,28 +113,28 @@ function renderRecordBreaksBanner(rows, el) {
         if (isWindAffected(r.event_name)) {
             if (r.wind != null && isFinite(r.wind)) {
                 const wColor = r.wind > 2.0 ? '#dc2626' : '#059669';
-                windHtml = `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;background:#f3f4f6;color:${wColor};font-size:10px;font-weight:600;font-family:var(--font-mono,monospace);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> ${fmtWind(r.wind)}</span>`;
+                windHtml = `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;background:#F1EFEA;color:${wColor};font-size:12px;font-weight:600;font-family:var(--font-mono,monospace);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> ${fmtWind(r.wind)}</span>`;
             } else {
-                windHtml = `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;background:#f9fafb;color:#9ca3af;font-size:10px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> 무측정</span>`;
+                windHtml = `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:3px;background:#FAF9F6;color:#6B6862;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> 무측정</span>`;
             }
         }
         return `
-            <div style="flex:0 0 auto;min-width:240px;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${color};border-radius:8px;padding:10px 14px;">
+            <div style="flex:0 0 auto;min-width:240px;background:#fff;border:1px solid #E4E1DA;border-left:4px solid ${color};border-radius:8px;padding:10px 14px;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                    <span style="background:${color};color:#fff;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:700;">${label}</span>
-                    <span style="font-size:11px;color:#6b7280;">${gender} · ${esc(ctx)}</span>
+                    <span style="background:${color};color:#fff;padding:1px 7px;border-radius:3px;font-size:12px;font-weight:700;">${label}</span>
+                    <span style="font-size:12px;color:#5F5C56;">${gender} · ${esc(ctx)}</span>
                 </div>
-                <div style="font-weight:700;font-size:14px;color:#1f2937;">${esc(r.event_name)} <span style="color:${color};font-family:var(--font-mono,monospace);">${esc(r.new_value)}</span>${windHtml}</div>
-                <div style="font-size:12px;color:#4b5563;margin-top:2px;">${esc(r.athlete_name || '')}${r.athlete_team ? ' · ' + esc(r.athlete_team) : ''}</div>
+                <div style="font-weight:700;font-size:14px;color:#0E0E10;">${esc(r.event_name)} <span style="color:${color};font-family:var(--font-mono,monospace);">${esc(r.new_value)}</span>${windHtml}</div>
+                <div style="font-size:12px;color:#4A4743;margin-top:2px;">${esc(r.athlete_name || '')}${r.athlete_team ? ' · ' + esc(r.athlete_team) : ''}</div>
             </div>
         `;
     }).join('');
     el.innerHTML = `
-        <div style="background:linear-gradient(135deg,#fff8e1,#ffecb3);border:1px solid #f59e0b;border-radius:10px;padding:12px 16px;">
+        <div style="background:linear-gradient(135deg,#FEF6DC,#ffecb3);border:1px solid #f59e0b;border-radius:10px;padding:12px 16px;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
                 <span style="font-size:18px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/><path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/><path d="M10 17h4v4h-4z"/><path d="M8 21h8"/></svg></span>
-                <strong style="font-size:14px;color:#92400e;">최근 갱신 기록</strong>
-                <span style="font-size:11px;color:#92400e;opacity:.8;">· 이 대회에서 인정된 NR/DR/CR</span>
+                <strong style="font-size:14px;color:#8A5A00;">최근 갱신 기록</strong>
+                <span style="font-size:12px;color:#8A5A00;opacity:.8;">· 이 대회에서 인정된 NR/DR/CR</span>
             </div>
             <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">${cards}</div>
         </div>
@@ -251,10 +251,10 @@ function renderResultsMatrix() {
                     html += `<tr class="combined-sub-toggle-row">
                         <td colspan="8" style="padding:4px 8px;background:#F6E4DF;border-left:3px solid #B8432A;">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:11px;padding:2px 10px;" id="toggle-btn-${parentKey}">
-                                    ▼ 세부종목 ${subNames.length}개
+                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:12px;padding:2px 10px;" id="toggle-btn-${parentKey}">
+                                    ${uiChevron('down', 12)} 세부종목 ${subNames.length}개
                                 </button>
-                                <span style="font-size:10px;color:#B8432A;font-weight:600;">${doneCount}/${subNames.length} 진행</span>
+                                <span style="font-size:12px;color:#B8432A;font-weight:600;">${doneCount}/${subNames.length} 진행</span>
                             </div>
                         </td>
                     </tr>`;
@@ -263,15 +263,15 @@ function renderResultsMatrix() {
                         const fSe = fSubs.find(s => s.name === seName);
                         const shortName = seName.replace(/^\[.*?\]\s*/, '');
                         const isLast = idx === subNames.length - 1;
-                        const prefix = isLast ? '└' : '├';
+                        const prefix = '';   // 트리 기호(├ └)는 쓰지 않는다 — 들여쓰기 + 상태 점 (DESIGN_SYSTEM §2)
                         const seStatus = mSe || fSe;
                         const statusDot = seStatus ? (
-                            seStatus.round_status === 'completed' ? '<span style="color:#B8432A;">●</span>' :
-                            seStatus.round_status === 'in_progress' ? '<span style="color:#f59e0b;">●</span>' :
-                            '<span style="color:#d1d5db;">○</span>'
-                        ) : '<span style="color:#d1d5db;">○</span>';
+                            seStatus.round_status === 'completed' ? uiDot('#C24A2E') :
+                            seStatus.round_status === 'in_progress' ? uiDot('#e5a100') :
+                            uiDot()
+                        ) : uiDot();
                         html += `<tr class="combined-sub-row ${parentKey}">
-                            <td class="event-name-cell" style="padding-left:24px;font-size:12px;color:#444;">
+                            <td class="event-name-cell" style="padding-left:24px;font-size:12px;color:#4A4743;">
                                 <span style="color:#a78bfa;margin-right:4px;">${prefix}</span>
                                 ${statusDot}
                                 <strong>${shortName}</strong>
@@ -302,7 +302,7 @@ function toggleCombinedSubs(parentKey) {
     const visible = rows.length > 0 && rows[0].style.display !== 'none';
     rows.forEach(r => r.style.display = visible ? 'none' : '');
     const toggleBtn = document.getElementById('toggle-btn-' + parentKey);
-    if (toggleBtn) toggleBtn.innerHTML = (visible ? '▶' : '▼') + ` 세부종목 ${rows.length}개`;
+    if (toggleBtn) toggleBtn.innerHTML = uiChevron(visible ? 'right' : 'down', 12) + ` 세부종목 ${rows.length}개`;
 }
 
 function renderResultBtn(evt, genderClass) {
@@ -315,9 +315,9 @@ function renderResultBtn(evt, genderClass) {
     // Combined events: show 종합순위 + Day 1 + Day 2 buttons
     if (evt.category === 'combined') {
         return `<div style="display:flex;flex-direction:column;gap:3px;align-items:center;">
-            <a class="round-btn ${statusCls} ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="종합순위" style="font-size:11px;padding:3px 8px;">종합순위</a>
-            <a class="round-btn status-active ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="Day 1" style="font-size:10px;padding:2px 6px;background:#e8ecf4;color:#1a2a5e;">Day 1</a>
-            <a class="round-btn status-active ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="Day 2" style="font-size:10px;padding:2px 6px;background:#F1E3EC;color:#8E2A6B;">Day 2</a>
+            <a class="round-btn ${statusCls} ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="종합순위" style="font-size:12px;padding:3px 8px;">종합순위</a>
+            <a class="round-btn status-active ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="Day 1" style="font-size:12px;padding:2px 6px;background:#e8ecf4;color:#1a2a5e;">Day 1</a>
+            <a class="round-btn status-active ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="Day 2" style="font-size:12px;padding:2px 6px;background:#F1E3EC;color:#8E2A6B;">Day 2</a>
         </div>`;
     }
     return `<a class="round-btn ${statusCls} ${genderCls}" href="javascript:void(0)" onclick="openResultDetail(${evt.id})" title="${roundLabel} 결과">${roundLabel} 결과</a>`;
@@ -366,7 +366,7 @@ async function downloadAllGroups(format) {
         } else if (format === 'pdf') {
             let allHtml = `<div style="padding:20px;font-family:sans-serif;">`;
             allHtml += `<h2 style="text-align:center;">${compName}</h2>`;
-            allHtml += `<p style="text-align:center;font-size:12px;color:#666;">${venue} | ${gL} | ${evt.name} ${roundLabel} | ${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)}</p>`;
+            allHtml += `<p style="text-align:center;font-size:12px;color:#5F5C56;">${venue} | ${gL} | ${evt.name} ${roundLabel} | ${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)}</p>`;
             for (const heat of data.heats) {
                 if (data.heats.length > 1) allHtml += `<h3 style="margin-top:24px;">${heat.heat_number}조</h3>`;
                 allHtml += buildHeatHtmlTable(evt, heat);
@@ -448,7 +448,7 @@ function buildHeatHtmlTable(evt, heat) {
     let html = '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:12px;">';
     rows.forEach((row, i) => {
         html += '<tr>';
-        row.forEach(cell => { html += i === 0 ? `<th style="background:#f0f0f0;padding:4px 8px;">${cell}</th>` : `<td style="padding:4px 8px;">${cell}</td>`; });
+        row.forEach(cell => { html += i === 0 ? `<th style="background:#F1EFEA;padding:4px 8px;">${cell}</th>` : `<td style="padding:4px 8px;">${cell}</td>`; });
         html += '</tr>';
     });
     html += '</table>';
@@ -551,9 +551,9 @@ async function loadResultsData() {
     let videoHtml = '';
     try {
         const vRes = await API.getEventVideoUrl(rSelectedEvent.id);
-        if (vRes.video_url) videoHtml += `<button class="btn btn-sm btn-outline" onclick="openVideoModal('${vRes.video_url.replace(/'/g,"\\'")}', '${rSelectedEvent.name.replace(/'/g,"\\'")}')">▶ 영상</button> `;
+        if (vRes.video_url) videoHtml += `<button class="btn btn-sm btn-outline" onclick="openVideoModal('${vRes.video_url.replace(/'/g,"\\'")}', '${rSelectedEvent.name.replace(/'/g,"\\'")}')">${uiIcon('play', 12)} 영상</button> `;
     } catch(e){}
-    if (compInfo.video_url) videoHtml += `<button class="btn btn-sm btn-outline" onclick="openVideoModal('${compInfo.video_url.replace(/'/g,"\\'")}', '대회 대표 영상')">▶ 대회 영상</button>`;
+    if (compInfo.video_url) videoHtml += `<button class="btn btn-sm btn-outline" onclick="openVideoModal('${compInfo.video_url.replace(/'/g,"\\'")}', '대회 대표 영상')">${uiIcon('play', 12)} 대회 영상</button>`;
     // Wind info for track events (heat-level wind)
     let windInfoHtml = '';
     if ((cat === 'track') && rSelectedHeatId !== '__all__' && rSelectedHeatId !== '__unified__') {
@@ -582,7 +582,7 @@ async function loadResultsData() {
         ).catch(() => null);
         if (recs && (recs.national || recs.division || recs.competition)) {
             const chip = (label, color, rec) => rec
-                ? `<span style="display:inline-flex;align-items:center;gap:4px;background:${color}15;border:1px solid ${color}55;color:${color};padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;font-family:var(--font-mono);">
+                ? `<span style="display:inline-flex;align-items:center;gap:4px;background:${color}15;border:1px solid ${color}55;color:${color};padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;font-family:var(--font-mono);">
                        <strong>${label}</strong> ${(rec.record_value||'').toString()}
                        ${rec.holder_name ? `<span style="color:var(--text-muted);font-weight:400;">${rec.holder_name}</span>` : ''}
                        ${rec.record_year ? `<span style="color:var(--text-muted);font-weight:400;">${rec.record_year}</span>` : ''}
@@ -593,7 +593,7 @@ async function loadResultsData() {
                 chip('CR', '#27ae60', recs.competition)
             ].filter(Boolean);
             if (parts.length > 0) {
-                recordsBannerHtml = `<div class="record-banner-mobile" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
+                recordsBannerHtml = `<div class="record-banner-mobile" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;">
                     <span style="color:var(--text-muted);font-weight:600;white-space:nowrap;">기존 기록</span>
                     <span class="record-chips" style="display:inline-flex;flex-wrap:wrap;gap:4px;">${parts.join('')}</span>
                 </div>`;
@@ -702,7 +702,7 @@ async function renderAllGroupsView(container) {
     // === Section 1: Unified Ranking ===
     const windColHdr = needsWind ? '<th>풍속</th>' : '';
     html += `<div style="margin-bottom:24px;">
-        <h3 style="font-size:15px;font-weight:700;margin-bottom:8px;padding:8px 12px;background:var(--green-light);border-radius:var(--radius);border-left:4px solid var(--green);color:var(--green);">종합순위 (전체 조 통합)</h3>
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:8px;padding:8px 12px;background:var(--green-light);border-radius:var(--radius);border-left:4px solid var(--green);color:#A63E26;">종합순위 (전체 조 통합)</h3>
         <table class="data-table">
             <thead><tr><th>RANK</th><th>조</th><th>${getSmallNumberLabel(rSelectedEvent?.name, rSelectedEvent?.category)}</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th>기록</th>${windColHdr}<th>비고</th></tr></thead>
             <tbody>`;
@@ -712,19 +712,19 @@ async function renderAllGroupsView(container) {
         const heatW = heatWindMap[r.heat_id];
         const isWindAided = needsWind && heatW != null && heatW > 2.0 && !r.status_code && r.time_seconds != null;
         const wMark = isWindAided ? '<span class="wind-aided-mark">w</span>' : '';
-        const windCell = needsWind ? `<td style="font-size:11px;font-family:var(--font-mono);${heatW != null && heatW > 2.0 ? 'font-weight:700;' : ''}">${heatW != null ? formatWind(heatW) : ''}</td>` : '';
+        const windCell = needsWind ? `<td style="font-size:12px;font-family:var(--font-mono);${heatW != null && heatW > 2.0 ? 'font-weight:700;' : ''}">${heatW != null ? formatWind(heatW) : ''}</td>` : '';
         // 비고: status_code(DNF/DQ 등), Q/q, 풍속 초과 시 참고기록
         let uRemarkText = '';
         if (r.status_code) uRemarkText = PaceRanking.statusText(r.status_code, r.remark);   // 'DQ (TR 16.8)' — 사유는 비고에
         else if (isWindAided) uRemarkText = '참고기록';
         else if (r.qualType) uRemarkText = r.qualType;
         else uRemarkText = r.remark || '';
-        const uRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:11px;'
-            : isWindAided ? 'color:var(--accent);font-weight:600;font-size:11px;'
-            : (r.qualType === 'Q' ? 'color:#0066CC;font-weight:700;font-size:12px;' : r.qualType === 'q' ? 'color:#0066CC;font-size:12px;' : 'font-size:11px;color:var(--text-muted);');
+        const uRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:12px;'
+            : isWindAided ? 'color:var(--accent);font-weight:600;font-size:12px;'
+            : (r.qualType === 'Q' ? 'color:#0066CC;font-weight:700;font-size:12px;' : r.qualType === 'q' ? 'color:#0066CC;font-size:12px;' : 'font-size:12px;color:var(--text-muted);');
         html += `<tr>
             <td>${medal}</td>
-            <td style="font-size:11px;color:var(--text-muted);">${r.heat_number}조</td>
+            <td style="font-size:12px;color:var(--text-muted);">${r.heat_number}조</td>
             <td>${r.lane_number || '—'}</td>
             <td><strong>${bib(r.bib_number)}</strong></td>
             <td style="text-align:left;">${r.name}</td>
@@ -755,11 +755,11 @@ async function renderAllGroupsView(container) {
 
         // Per-group wind info
         const groupWind = heatWindMap[heat.id];
-        const groupWindHtml = needsWind && groupWind != null ? ` <span style="font-size:11px;font-weight:400;color:${groupWind > 2.0 ? 'var(--accent)' : 'var(--green)'};"> WIND ${formatWind(groupWind)} m/s</span>${groupWind > 2.0 ? ' <span class="wind-ref-badge">참조기록</span>' : ''}` : '';
+        const groupWindHtml = needsWind && groupWind != null ? ` <span style="font-size:12px;font-weight:400;color:${groupWind > 2.0 ? 'var(--accent)' : 'var(--green)'};"> WIND ${formatWind(groupWind)} m/s</span>${groupWind > 2.0 ? ' <span class="wind-ref-badge">참조기록</span>' : ''}` : '';
         html += `<div style="margin-bottom:16px;">
             <div style="font-size:13px;font-weight:700;margin-bottom:6px;padding:4px 8px;background:var(--gray-light);border-radius:4px;">${heat.heat_number}조 (${rows.length}명)${groupWindHtml}</div>
             <table class="data-table" style="margin-bottom:0;">
-                <thead><tr><th>순위</th><th>LANE</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th>기록</th><th>비고</th><th style="font-size:10px;">종합</th></tr></thead>
+                <thead><tr><th>순위</th><th>LANE</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th>기록</th><th>비고</th><th style="font-size:12px;">종합</th></tr></thead>
                 <tbody>`;
         rows.forEach(r => {
             // Find the unified rank for this entry
@@ -774,10 +774,10 @@ async function renderAllGroupsView(container) {
             else if (isWindAided) grpRemarkText = '참고기록';
             else if (r.qualType) grpRemarkText = r.qualType;
             else grpRemarkText = r.remark || '';
-            const grpRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:11px;'
-                                 : isWindAided ? 'color:var(--accent);font-weight:600;font-size:11px;'
-                                 : r.qualType ? 'color:var(--blue);font-weight:600;font-size:11px;'
-                                 : 'font-size:11px;color:var(--text-muted);';
+            const grpRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:12px;'
+                                 : isWindAided ? 'color:var(--accent);font-weight:600;font-size:12px;'
+                                 : r.qualType ? 'color:var(--blue);font-weight:600;font-size:12px;'
+                                 : 'font-size:12px;color:var(--text-muted);';
             const grpDisplay = r.status_code ? '' : (r.time_seconds != null ? formatTime(r.time_seconds, _rdfmt) + wMark : '—');
             html += `<tr>
                 <td>${medal}</td>
@@ -787,7 +787,7 @@ async function renderAllGroupsView(container) {
                 <td style="font-size:12px;">${r.team || ''}</td>
                 <td style="font-family:var(--font-mono);font-weight:600;">${grpDisplay}</td>
                 <td style="${grpRemarkStyle}">${grpRemarkText}</td>
-                <td style="font-size:11px;color:var(--accent);font-weight:700;">${typeof unifiedRank === 'number' ? '#' + unifiedRank : '—'}</td>
+                <td style="font-size:12px;color:var(--accent);font-weight:700;">${typeof unifiedRank === 'number' ? '#' + unifiedRank : '—'}</td>
             </tr>`;
         });
         html += `</tbody></table></div>`;
@@ -847,7 +847,7 @@ async function renderTrackResults(entries) {
             const broken = detectBrokenRecordsClient(r.time_seconds, window._currentEventRecords, window._currentEventDirection);
             recordBadges = broken.map(lbl => {
                 const c = lbl === 'NR' ? '#c0392b' : lbl === 'DR' ? '#2980b9' : '#27ae60';
-                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
+                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
             }).join('');
         }
         // 비고: status_code(DNF/DQ 등), Q/q, 풍속 초과 시 참고기록
@@ -856,10 +856,10 @@ async function renderTrackResults(entries) {
         else if (isWA) remarkText = '참고기록';
         else if (r.qualType) remarkText = r.qualType;
         else remarkText = r.remark || '';
-        const remarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:11px;'
-                          : isWA ? 'color:var(--accent);font-weight:600;font-size:11px;'
-                          : r.qualType ? 'color:var(--blue);font-weight:600;font-size:11px;'
-                          : 'font-size:11px;color:var(--text-muted);';
+        const remarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:12px;'
+                          : isWA ? 'color:var(--accent);font-weight:600;font-size:12px;'
+                          : r.qualType ? 'color:var(--blue);font-weight:600;font-size:12px;'
+                          : 'font-size:12px;color:var(--text-muted);';
         return `<tr>
             <td>${medal}</td><td>${r.lane_number || '—'}</td><td><strong>${bib(r.bib_number)}</strong></td>
             <td style="text-align:left;">${r.name}</td><td style="font-size:12px;">${r.team || ''}</td>
@@ -926,20 +926,20 @@ async function renderUnifiedTrackResults() {
             const broken = detectBrokenRecordsClient(r.time_seconds, window._currentEventRecords, window._currentEventDirection);
             recordBadges = broken.map(lbl => {
                 const c = lbl === 'NR' ? '#c0392b' : lbl === 'DR' ? '#2980b9' : '#27ae60';
-                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
+                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
             }).join('');
         }
-        const windCell = needsWind ? `<td style="font-size:11px;font-family:var(--font-mono);${heatW != null && heatW > 2.0 ? 'font-weight:700;' : ''}">${heatW != null ? formatWind(heatW) : ''}</td>` : '';
+        const windCell = needsWind ? `<td style="font-size:12px;font-family:var(--font-mono);${heatW != null && heatW > 2.0 ? 'font-weight:700;' : ''}">${heatW != null ? formatWind(heatW) : ''}</td>` : '';
         // 비고: status_code(DNF/DQ 등), 풍속 초과 시 참고기록
         let allRemarkText = '';
         if (r.status_code) allRemarkText = PaceRanking.statusText(r.status_code, r.remark);   // 'DQ (TR 16.8)' — 사유는 비고에
         else if (isWindAided) allRemarkText = '참고기록';
         else allRemarkText = r.remark || '';
-        const allRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:11px;'
-                             : isWindAided ? 'color:var(--accent);font-weight:600;font-size:11px;'
-                             : 'font-size:11px;color:var(--text-muted);';
+        const allRemarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:12px;'
+                             : isWindAided ? 'color:var(--accent);font-weight:600;font-size:12px;'
+                             : 'font-size:12px;color:var(--text-muted);';
         return `<tr>
-            <td>${medal}</td><td style="font-size:11px;color:var(--text-muted);">${r.heat_number}조</td><td>${r.lane_number || '—'}</td><td><strong>${bib(r.bib_number)}</strong></td>
+            <td>${medal}</td><td style="font-size:12px;color:var(--text-muted);">${r.heat_number}조</td><td>${r.lane_number || '—'}</td><td><strong>${bib(r.bib_number)}</strong></td>
             <td style="text-align:left;">${r.name}</td><td style="font-size:12px;">${r.team || ''}</td>
             <td style="font-family:var(--font-mono);font-weight:600;">${display}${wMark}${recordBadges}</td>${windCell}
             <td style="${allRemarkStyle}">${allRemarkText}</td>
@@ -1041,30 +1041,30 @@ async function renderFieldDistanceResults(entries) {
             const broken = detectBrokenRecordsClient(r.best, window._currentEventRecords, window._currentEventDirection);
             recordBadges = broken.map(lbl => {
                 const c = lbl === 'NR' ? '#c0392b' : lbl === 'DR' ? '#2980b9' : '#27ae60';
-                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
+                return `<span style="display:inline-block;background:${c};color:#fff;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
             }).join('');
         }
         // 비고: status_code(DNF/DQ/NM 등), 풍속 초과 시 참고기록
         let remark = '';
         if (r.status_code) remark = r.status_code;
         else if (bestWindOver) remark = '참고기록';
-        const remarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:11px;'
-                          : bestWindOver ? 'color:var(--accent);font-weight:600;font-size:11px;' : 'font-size:11px;';
+        const remarkStyle = r.status_code ? 'color:var(--danger);font-weight:600;font-size:12px;'
+                          : bestWindOver ? 'color:var(--accent);font-weight:600;font-size:12px;' : 'font-size:12px;';
         const bestDisp = r.status_code ? '' : (r.best != null ? formatHeight(r.best) : '—');
 
         if (needsWind) {
             return `<tr class="field-row1">
                 <td rowspan="2">${medal}</td><td rowspan="2">${r.lane_number || '—'}</td>
                 <td style="text-align:left;"><strong>${r.name}</strong></td><td rowspan="2"><strong>${bib(r.bib_number)}</strong></td>
-                ${distCells}<td rowspan="2" class="best-cell" style="font-weight:700;font-family:var(--font-mono);${bestColor}">${bestDisp}${bestWMark}${recordBadges}<div class="best-wind" style="color:#555;font-weight:400;">${bestWindDisp}</div></td>
+                ${distCells}<td rowspan="2" class="best-cell" style="font-weight:700;font-family:var(--font-mono);${bestColor}">${bestDisp}${bestWMark}${recordBadges}<div class="best-wind" style="color:#5F5C56;font-weight:400;">${bestWindDisp}</div></td>
                 <td rowspan="2" style="${remarkStyle}">${remark}</td>
             </tr><tr class="field-row2">
-                <td class="team-cell" style="font-size:11px;text-align:left;color:#666;">${r.team || ''}</td>${windCells}
+                <td class="team-cell" style="font-size:12px;text-align:left;color:#5F5C56;">${r.team || ''}</td>${windCells}
             </tr>`;
         } else {
             return `<tr>
                 <td>${medal}</td><td>${r.lane_number || '—'}</td>
-                <td style="text-align:left;"><strong>${r.name}</strong></td><td style="text-align:left;font-size:11px;color:#666;">${r.team || ''}</td><td><strong>${bib(r.bib_number)}</strong></td>
+                <td style="text-align:left;"><strong>${r.name}</strong></td><td style="text-align:left;font-size:12px;color:#5F5C56;">${r.team || ''}</td><td><strong>${bib(r.bib_number)}</strong></td>
                 ${distCells}<td class="best-cell" style="font-weight:700;font-family:var(--font-mono);color:var(--green);">${bestDisp}${recordBadges}</td>
                 <td style="${remarkStyle}">${remark}</td>
             </tr>`;
@@ -1080,7 +1080,7 @@ async function renderFieldHeightResults(entries) {
     let _hRes = []; try { _hRes = await API.getResults(rSelectedHeatId); } catch (e) { _hRes = []; }     // DNS/DQ 등 상태코드
     const hts = [...new Set(ha.map(a => a.bar_height))].sort((a, b) => a - b);
     let h = '<tr><th>RANK</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>';
-    hts.forEach(h2 => { h += `<th style="font-size:10px;">${formatHeight(h2)}</th>`; });
+    hts.forEach(h2 => { h += `<th style="font-size:12px;">${formatHeight(h2)}</th>`; });
     h += '<th>최고</th><th>비고</th></tr>';
     document.getElementById('results-thead').innerHTML = h;
     const rows = entries.map(e => {
@@ -1107,7 +1107,7 @@ async function renderFieldHeightResults(entries) {
     });
     document.getElementById('results-tbody').innerHTML = rows.map(r => {
         const medal = r.best == null ? '' : getMedal(r.rank, rSelectedEvent?.round_type);
-        let c = ''; hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; const cls = d[i] === 'O' ? 'mark-O' : d[i] === 'X' ? 'mark-X' : 'mark-PASS'; m += `<span class="height-mark ${cls}">${mark}</span>`; } } c += `<td style="font-size:11px;">${m}</td>`; });
+        let c = ''; hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; const cls = d[i] === 'O' ? 'mark-O' : d[i] === 'X' ? 'mark-X' : 'mark-PASS'; m += `<span class="height-mark ${cls}">${mark}</span>`; } } c += `<td style="font-size:12px;">${m}</td>`; });
         const bestDisp = r.best != null ? formatHeight(r.best) : '';
         // Phase C: 신기록 배지 (높이뛰기는 풍속 영향 없음)
         let recordBadges = '';
@@ -1115,11 +1115,11 @@ async function renderFieldHeightResults(entries) {
             const broken = detectBrokenRecordsClient(r.best, window._currentEventRecords, window._currentEventDirection);
             recordBadges = broken.map(lbl => {
                 const cc = lbl === 'NR' ? '#c0392b' : lbl === 'DR' ? '#2980b9' : '#27ae60';
-                return `<span style="display:inline-block;background:${cc};color:#fff;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
+                return `<span style="display:inline-block;background:${cc};color:#fff;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle;" title="${lbl} 갱신"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#eab308;" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg></strong>${lbl}</span>`;
             }).join('');
         }
         const rmk = r.status_code || '';
-        const rmkStyle = r.isNM ? 'color:var(--danger);font-weight:600;font-size:11px;' : 'font-size:11px;';
+        const rmkStyle = r.isNM ? 'color:var(--danger);font-weight:600;font-size:12px;' : 'font-size:12px;';
         return `<tr><td>${medal}</td><td><strong>${bib(r.bib_number)}</strong></td><td style="text-align:left;">${r.name}</td><td style="font-size:12px;">${r.team || ''}</td>${c}<td style="font-weight:700;">${bestDisp}${recordBadges}</td><td style="${rmkStyle}">${rmk}</td></tr>`;
     }).join('');
 }
@@ -1147,10 +1147,10 @@ async function renderCombinedResults() {
     const day1Max = evt.gender === 'M' ? 5 : 4;
     let hdr = '<tr><th>RANK</th><th>BIB</th><th style="text-align:left;">선수명</th>';
     subDefs.forEach(se => {
-        if (se.order === 1) hdr += '<th style="font-size:11px;padding:3px 4px;background:#e8ecf4;color:#1a2a5e;font-weight:700;border-left:3px solid #1a2a5e;">DAY 1</th>';
-        if (se.order === day1Max + 1) hdr += '<th style="font-size:11px;padding:3px 4px;background:#F1E3EC;color:#8E2A6B;font-weight:700;border-left:3px solid #8E2A6B;">DAY 2</th>';
+        if (se.order === 1) hdr += '<th style="font-size:12px;padding:3px 4px;background:#e8ecf4;color:#1a2a5e;font-weight:700;border-left:3px solid #1a2a5e;">DAY 1</th>';
+        if (se.order === day1Max + 1) hdr += '<th style="font-size:12px;padding:3px 4px;background:#F1E3EC;color:#8E2A6B;font-weight:700;border-left:3px solid #8E2A6B;">DAY 2</th>';
         const bg = se.order <= day1Max ? 'background:#eef1f7;' : 'background:#f7f0f2;';
-        hdr += `<th style="font-size:11px;padding:3px 2px;writing-mode:vertical-lr;max-width:26px;${bg}">${se.name}</th>`;
+        hdr += `<th style="font-size:12px;padding:3px 2px;writing-mode:vertical-lr;max-width:26px;${bg}">${se.name}</th>`;
     });
     hdr += '<th>총점</th></tr>';
     document.getElementById('results-thead').innerHTML = hdr;
@@ -1165,8 +1165,8 @@ async function renderCombinedResults() {
         let c = '';
         subDefs.forEach(se => {
             const rec = r.recs[se.order], p = r.pts[se.order]; let d = '—';
-            if (rec === 0 && p === 0) { d = '<div style="font-size:10px;color:var(--danger);font-weight:700;">NM</div><div style="font-size:10px;color:var(--text-muted);">0</div>'; }
-            else if (rec && rec > 0) { const isHt = se.key && (se.key.includes('high_jump') || se.key.includes('pole_vault')); const rs = se.unit === 's' ? formatTime(rec) : formatHeight(rec); d = `<div style="font-size:10px;">${rs}</div><div style="font-size:10px;color:var(--green);font-weight:700;">${p}</div>`; }
+            if (rec === 0 && p === 0) { d = '<div style="font-size:12px;color:var(--danger);font-weight:700;">NM</div><div style="font-size:12px;color:var(--text-muted);">0</div>'; }
+            else if (rec && rec > 0) { const isHt = se.key && (se.key.includes('high_jump') || se.key.includes('pole_vault')); const rs = se.unit === 's' ? formatTime(rec) : formatHeight(rec); d = `<div style="font-size:12px;">${rs}</div><div style="font-size:12px;color:var(--green);font-weight:700;">${p}</div>`; }
             if (se.order === 1) c += '<td style="border-left:3px solid #1a2a5e;"></td>'; // Day1 spacer
             if (se.order === day1Max + 1) c += '<td style="border-left:3px solid #8E2A6B;"></td>'; // Day2 spacer
             c += `<td style="padding:2px 3px;line-height:1.2;">${d}</td>`;
@@ -1351,7 +1351,7 @@ function _renderCombinedSubHeightResult(area, seDef, entries, attempts) {
     });
     
     let hdrCells = '';
-    heights.forEach(h => { hdrCells += `<th style="font-size:10px;min-width:40px;">${formatHeight(h)}</th>`; });
+    heights.forEach(h => { hdrCells += `<th style="font-size:12px;min-width:40px;">${formatHeight(h)}</th>`; });
     
     area.innerHTML = `
         <h4 style="margin:8px 0 4px;">${seDef.order}. ${seDef.name}</h4>
@@ -1366,9 +1366,9 @@ function _renderCombinedSubHeightResult(area, seDef, entries, attempts) {
                         const m = hd[i] || '';
                         if (m === 'O') marks += '<span style="color:var(--green);font-weight:700;">O</span>';
                         else if (m === 'X') marks += '<span style="color:var(--danger);font-weight:700;">X</span>';
-                        else if (m === 'PASS' || m === '-') marks += '<span style="color:#6b6b6b;font-weight:700;">-</span>';
+                        else if (m === 'PASS' || m === '-') marks += '<span style="color:#5F5C56;font-weight:700;">-</span>';
                     }
-                    cells += `<td style="font-size:11px;">${marks || '—'}</td>`;
+                    cells += `<td style="font-size:12px;">${marks || '—'}</td>`;
                 });
                 const status = r.eliminated ? '<span style="color:var(--danger);">탈락</span>' : (r.bestHeight ? '<span style="color:var(--green);">완료</span>' : '—');
                 return `<tr><td>${r.rank || '—'}</td><td><strong>${bib(r.bib_number)}</strong></td><td style="text-align:left;">${r.name}</td>${cells}<td><strong>${r.bestHeight ? formatHeight(r.bestHeight) : '—'}</strong></td><td>${status}</td></tr>`;

@@ -116,7 +116,7 @@ function renderMatrix() {
             if (schedEvt && schedEvt.time) {
                 const tColor = schedEvt.is_today ? '#C24A2E' : '#999';
                 const crBadge = isCallRoomWindow(schedEvt.callroom_time, schedEvt.scheduled_date) ? ' <span class="ico-callroom">Call Room</span>' : '';
-                timeBadge = `<span style="font-size:11px;color:${tColor};padding:1px 4px;border-radius:4px;background:${schedEvt.is_today ? '#F6E4DF' : '#f5f5f5'};margin-left:3px;font-variant-numeric:tabular-nums;" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
+                timeBadge = `<span style="font-size:12px;color:${tColor};padding:1px 4px;border-radius:4px;background:${schedEvt.is_today ? '#F6E4DF' : '#F1EFEA'};margin-left:3px;font-variant-numeric:tabular-nums;" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
             }
             html += `<tr>
                 <td class="rec-matrix-event">${g.name}${timeBadge}</td>
@@ -141,10 +141,10 @@ function renderMatrix() {
                     html += `<tr class="combined-sub-toggle-row">
                         <td colspan="4" style="padding:4px 8px;background:#F6E4DF;border-left:3px solid #B8432A;">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:11px;padding:2px 10px;" id="toggle-btn-${parentKey}">
-                                    ▼ 세부종목 ${subOrder.length}개
+                                <button onclick="toggleCombinedSubs('${parentKey}')" class="btn btn-sm btn-ghost" style="font-size:12px;padding:2px 10px;" id="toggle-btn-${parentKey}">
+                                    ${uiChevron('down', 12)} 세부종목 ${subOrder.length}개
                                 </button>
-                                <span style="font-size:10px;color:#B8432A;font-weight:600;">${doneCount}/${subOrder.length} 진행</span>
+                                <span style="font-size:12px;color:#B8432A;font-weight:600;">${doneCount}/${subOrder.length} 진행</span>
                             </div>
                         </td>
                     </tr>`;
@@ -155,15 +155,15 @@ function renderMatrix() {
                         const seSemi = seRounds.find(r => r.round_type === 'semifinal');
                         const shortName = seName.replace(/^\[.*?\]\s*/, '');
                         const isLast = idx === subOrder.length - 1;
-                        const prefix = isLast ? '└' : '├';
+                        const prefix = '';   // 트리 기호(├ └)는 쓰지 않는다 — 들여쓰기 + 상태 점 (DESIGN_SYSTEM §2)
                         const seStatus = (seFin || sePrelim || seSemi);
                         const statusDot = seStatus ? (
-                            seStatus.round_status === 'completed' ? '<span style="color:#B8432A;">●</span>' :
-                            seStatus.round_status === 'in_progress' ? '<span style="color:#f59e0b;">●</span>' :
-                            '<span style="color:#d1d5db;">○</span>'
-                        ) : '<span style="color:#d1d5db;">○</span>';
+                            seStatus.round_status === 'completed' ? uiDot('#C24A2E') :
+                            seStatus.round_status === 'in_progress' ? uiDot('#e5a100') :
+                            uiDot()
+                        ) : uiDot();
                         html += `<tr class="combined-sub-row ${parentKey}">
-                            <td class="rec-matrix-event" style="padding-left:24px;font-size:12px;color:#444;">
+                            <td class="rec-matrix-event" style="padding-left:24px;font-size:12px;color:#4A4743;">
                                 <span style="color:#a78bfa;margin-right:4px;">${prefix}</span>
                                 ${statusDot}
                                 <strong>${shortName}</strong>
@@ -191,7 +191,7 @@ function toggleCombinedSubs(parentKey) {
     const visible = rows.length > 0 && rows[0].style.display !== 'none';
     rows.forEach(r => r.style.display = visible ? 'none' : '');
     const toggleBtn = document.getElementById('toggle-btn-' + parentKey);
-    if (toggleBtn) toggleBtn.innerHTML = (visible ? '▶' : '▼') + ` 세부종목 ${rows.length}개`;
+    if (toggleBtn) toggleBtn.innerHTML = uiChevron(visible ? 'right' : 'down', 12) + ` 세부종목 ${rows.length}개`;
 }
 
 function renderCallroomBtn(evt, suffix) {
@@ -234,7 +234,7 @@ function selectCallroomEventSafe(eventId) { selectCallroomEvent(eventId); }
 function showCallroomPlaceholder() {
     document.getElementById('callroom-detail').innerHTML = `
         <div class="detail-placeholder">
-            <div class="placeholder-icon" style="font-size:28px;color:#ccc;font-weight:700;">CR</div>
+            <div class="placeholder-icon" style="font-size:28px;color:#B8B4AB;font-weight:700;">CR</div>
             <p>왼쪽에서 종목을 선택하세요</p>
         </div>`;
 }
@@ -284,12 +284,12 @@ async function selectCallroomEvent(eventId) {
                 combinedInfoHtml = `<div style="margin-bottom:12px;padding:10px;background:var(--bg);border-radius:var(--radius);font-size:12px;">
                     <strong>${evt.gender === 'M' ? '10종경기' : '7종경기'} 세부 종목</strong>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
-                        <span style="font-size:11px;font-weight:700;color:#6b6b6b;margin-right:4px;">Day1:</span>
-                        ${subEvents.filter((s,i) => i < day1Max).map(s => `<span style="background:#f0f0f0;color:#6b6b6b;padding:2px 8px;border-radius:10px;font-size:11px;">${s.name.replace(/\[.*?\]\s*/, '')}</span>`).join('')}
+                        <span style="font-size:12px;font-weight:700;color:#5F5C56;margin-right:4px;">Day1:</span>
+                        ${subEvents.filter((s,i) => i < day1Max).map(s => `<span style="background:#F1EFEA;color:#5F5C56;padding:2px 8px;border-radius:10px;font-size:12px;">${s.name.replace(/\[.*?\]\s*/, '')}</span>`).join('')}
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">
-                        <span style="font-size:11px;font-weight:700;color:#8E2A6B;margin-right:4px;">Day2:</span>
-                        ${subEvents.filter((s,i) => i >= day1Max).map(s => `<span style="background:#F1E3EC;color:#8E2A6B;padding:2px 8px;border-radius:10px;font-size:11px;">${s.name.replace(/\[.*?\]\s*/, '')}</span>`).join('')}
+                        <span style="font-size:12px;font-weight:700;color:#8E2A6B;margin-right:4px;">Day2:</span>
+                        ${subEvents.filter((s,i) => i >= day1Max).map(s => `<span style="background:#F1E3EC;color:#8E2A6B;padding:2px 8px;border-radius:10px;font-size:12px;">${s.name.replace(/\[.*?\]\s*/, '')}</span>`).join('')}
                     </div>
                 </div>`;
             }
@@ -307,17 +307,17 @@ async function selectCallroomEvent(eventId) {
             const memberBadges = _crJointGroup.members.map((m, i) => {
                 const color = fedColors[i % fedColors.length];
                 const isCurrent = m.event_id === eventId;
-                return `<span style="background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;${isCurrent ? 'outline:2px solid #000;outline-offset:1px;' : ''}">${m.federation || m.comp_name}</span>`;
+                return `<span style="background:${color};color:#fff;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:600;${isCurrent ? 'outline:2px solid #000;outline-offset:1px;' : ''}">${m.federation || m.comp_name}</span>`;
             }).join(' ');
-            jointInfoHtml = `<div style="margin-bottom:12px;padding:10px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:var(--radius);border-left:4px solid #f59e0b;font-size:12px;">
+            jointInfoHtml = `<div style="margin-bottom:12px;padding:10px;background:linear-gradient(135deg,#FEF6DC,#EBD896);border-radius:var(--radius);border-left:4px solid #f59e0b;font-size:12px;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                    <span style="font-size:11px;font-weight:700;color:#B8432A;">LINK</span>
+                    <span style="font-size:12px;font-weight:700;color:#B8432A;">LINK</span>
                     <strong>합동 종목</strong>
-                    <span style="font-size:10px;color:#92400e;">스코어보드 키: ${_crJointGroup.joint_scoreboard_key || '-'}</span>
+                    <span style="font-size:12px;color:#8A5A00;">스코어보드 키: ${_crJointGroup.joint_scoreboard_key || '-'}</span>
                 </div>
                 <div style="display:flex;gap:4px;align-items:center;">
                     ${memberBadges}
-                    <span style="font-size:11px;color:#92400e;margin-left:4px;">통합 소집 (각 대회 선수를 구분 표시)</span>
+                    <span style="font-size:12px;color:#8A5A00;margin-left:4px;">통합 소집 (각 대회 선수를 구분 표시)</span>
                 </div>
             </div>`;
         }
@@ -334,15 +334,15 @@ async function selectCallroomEvent(eventId) {
         ${jointInfoHtml}
         ${combinedInfoHtml}
         <!-- Event-level memo (인쇄 시 제목 하단에 큰 글씨로 표시) -->
-        <div style="margin:8px 0 12px;padding:10px 14px;background:linear-gradient(135deg,#f0f0f0,#d8d8d8);border-radius:8px;border-left:4px solid #6b6b6b;">
+        <div style="margin:8px 0 12px;padding:10px 14px;background:linear-gradient(135deg,#F1EFEA,#D6D3CB);border-radius:8px;border-left:4px solid #6b6b6b;">
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
                 <span style="font-size:12px;font-weight:700;color:#B8432A;">MEMO</span>
-                <label style="font-size:15px;font-weight:700;color:#6b6b6b;">소집 메모</label>
-                <span style="font-size:11px;color:#888;">(인쇄 시 종목 제목 하단에 큰 글씨로 출력됩니다)</span>
-                <span id="event-memo-status" style="font-size:11px;color:#999;margin-left:auto;"></span>
+                <label style="font-size:15px;font-weight:700;color:#5F5C56;">소집 메모</label>
+                <span style="font-size:12px;color:#6B6862;">(인쇄 시 종목 제목 하단에 큰 글씨로 출력됩니다)</span>
+                <span id="event-memo-status" style="font-size:12px;color:#6B6862;margin-left:auto;"></span>
             </div>
             <input type="text" id="callroom-event-memo" placeholder="예: 1차 콜, 제3코스 사용, 우천 시 실내 이동" 
-                style="width:100%;font-size:22px;padding:10px 14px;border:2px solid #6b6b6b;border-radius:6px;font-weight:700;color:#6b6b6b;background:#fff;letter-spacing:0.5px;"
+                style="width:100%;font-size:22px;padding:10px 14px;border:2px solid #6b6b6b;border-radius:6px;font-weight:700;color:#5F5C56;background:#fff;letter-spacing:0.5px;"
                 onchange="saveCallroomEventMemo(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
         </div>
         <!-- Sticky barcode input -->
@@ -459,7 +459,7 @@ async function loadCallroomHeatData() {
 
             relayHtml += `<tr data-entry-id="${teamEntryId}" class="${teamStatus === 'checked_in' ? 'row-checked-in' : teamStatus === 'no_show' ? 'row-no-show' : ''}" style="cursor:pointer;" onclick="toggleRelayTeamRow('relay-team-${teamIdx}')">
                 <td><strong>${team.lane}</strong></td>
-                <td style="text-align:left;font-weight:600;">${team.teamName} <span style="font-size:10px;color:var(--primary);">&#9660;</span></td>
+                <td style="text-align:left;font-weight:600;">${team.teamName} <span style="color:var(--primary);">${uiChevron('down', 12)}</span></td>
                 <td>${members.length}명</td>
                 <td><span class="status-badge status-${teamStatus}">${fmtSt(teamStatus)}</span></td>
                 <td style="white-space:nowrap;" onclick="event.stopPropagation();">
@@ -475,7 +475,7 @@ async function loadCallroomHeatData() {
             <tr id="relay-team-${teamIdx}" class="relay-member-row" style="display:none;">
                 <td colspan="5" style="padding:0;">
                     <div style="background:var(--bg);padding:8px 16px;border-left:3px solid var(--primary);">
-                        <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">출전 선수 명단 (${members.length}명)</div>
+                        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">출전 선수 명단 (${members.length}명)</div>
                         ${members.length === 0
                             ? '<p style="color:var(--text-muted);font-size:12px;padding:8px 0;">등록된 선수가 없습니다. 엑셀 재업로드 시 자동 등록됩니다.</p>'
                             : `<table class="data-table" style="font-size:12px;margin-bottom:4px;">
@@ -571,14 +571,14 @@ async function loadCallroomHeatData() {
             <tbody>
                 ${allDisplayEntries.map(e => {
                     const groupLabel = hasSubGroup ? (e.sub_group || '—') : '';
-                    const groupTd = hasSubGroup ? `<td><span style="font-size:11px;font-weight:700;color:${groupLabel==='A'?'#6b6b6b':groupLabel==='B'?'#8E2A6B':'var(--text-muted)'}">${groupLabel}</span></td>` : '';
+                    const groupTd = hasSubGroup ? `<td><span style="font-size:12px;font-weight:700;color:${groupLabel==='A'?'#6b6b6b':groupLabel==='B'?'#8E2A6B':'var(--text-muted)'}">${groupLabel}</span></td>` : '';
                     let smallNum = e.lane_number || '';
-                    const fedBadge = hasJoint ? `<td><span style="background:${fedColors[e._federation] || '#888'};color:#fff;padding:0 4px;border-radius:3px;font-size:11px;font-weight:600;">${e._federation}</span></td>` : '';
-                    const jointRowStyle = e._isJoint ? 'background:#fffbeb;' : '';
+                    const fedBadge = hasJoint ? `<td><span style="background:${fedColors[e._federation] || '#888'};color:#fff;padding:0 4px;border-radius:3px;font-size:12px;font-weight:600;">${e._federation}</span></td>` : '';
+                    const jointRowStyle = e._isJoint ? 'background:#FEF6DC;' : '';
                     return `<tr data-entry-id="${e.event_entry_id}" class="${e.status === 'checked_in' ? 'row-checked-in' : e.status === 'no_show' ? 'row-no-show' : ''}" style="${jointRowStyle}">
                     ${fedBadge}
                     <td><strong>${bib(e.bib_number)}</strong></td>
-                    <td style="font-size:11px;color:var(--text-muted);">${e.barcode || ''}</td>
+                    <td style="font-size:12px;color:var(--text-muted);">${e.barcode || ''}</td>
                     <td>${smallNum}</td>
                     <td style="text-align:left;">${e.name}</td>
                     <td style="font-size:12px;text-align:left;">${e.team || ''}</td>
@@ -798,9 +798,9 @@ async function showAllHeatsModal() {
                 <thead><tr><th>BIB</th><th>바코드</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th>상태</th></tr></thead>
                 <tbody>${entries.map(e => `<tr class="${e.status==='checked_in'?'row-checked-in':e.status==='no_show'?'row-no-show':''}">
                     <td><strong>${bib(e.bib_number)}</strong></td>
-                    <td style="font-size:11px;color:var(--text-muted);">${e.barcode || ''}</td>
+                    <td style="font-size:12px;color:var(--text-muted);">${e.barcode || ''}</td>
                     <td style="text-align:left;">${e.name}</td>
-                    <td style="font-size:11px;text-align:left;">${e.team||''}</td>
+                    <td style="font-size:12px;text-align:left;">${e.team||''}</td>
                     <td><span class="status-badge status-${e.status}">${fmtSt(e.status)}</span></td>
                 </tr>`).join('')}</tbody>
             </table>
@@ -892,7 +892,7 @@ async function showRelayMembers(teamName) {
         overlay.innerHTML = `<div class="modal" style="max-width:600px;max-height:85vh;overflow-y:auto;">
             <div class="modal-header"><div class="modal-title">${teamName} 출전선수 관리</div></div>
             <div style="padding:16px;">
-                <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">주자 순서를 변경한 뒤 <strong>재정렬</strong> 버튼을 눌러 반영하세요.</p>
+                <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">주자 순서를 변경한 뒤 <strong>재정렬</strong> 버튼을 눌러 반영하세요.</p>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                     <h4 style="font-size:13px;margin:0;">현재 구성원 (${members.length}명)</h4>
                     <button class="btn btn-sm btn-primary" onclick="applyRelayReorder('${teamName.replace(/'/g,"\\'")}')" title="변경된 순서를 저장하고 새로고침합니다">재정렬</button>
@@ -916,7 +916,7 @@ async function showRelayMembers(teamName) {
                 <h4 style="font-size:13px;margin-bottom:6px;">선수 추가</h4>
                 <input type="text" id="relay-add-search" placeholder="선수명 또는 BIB 검색..." style="width:100%;padding:6px 10px;border:1.5px solid var(--gray);border-radius:var(--radius);font-size:12px;margin-bottom:8px;" oninput="filterRelayAddList()">
                 <div id="relay-add-list" style="max-height:200px;overflow-y:auto;">
-                    <p style="color:var(--text-muted);font-size:11px;text-align:center;padding:8px;">선수명 또는 BIB를 검색하세요</p>
+                    <p style="color:var(--text-muted);font-size:12px;text-align:center;padding:8px;">선수명 또는 BIB를 검색하세요</p>
                 </div>` : ''}
             </div>
             <div class="modal-footer">
@@ -932,13 +932,13 @@ async function showRelayMembers(teamName) {
 }
 
 function _renderRelayAddList(list, eventEntryId, teamName) {
-    if (list.length === 0) return '<p style="color:var(--text-muted);font-size:11px;text-align:center;">추가 가능한 선수가 없습니다.</p>';
-    return `<table class="data-table" style="font-size:11px;">
+    if (list.length === 0) return '<p style="color:var(--text-muted);font-size:12px;text-align:center;">추가 가능한 선수가 없습니다.</p>';
+    return `<table class="data-table" style="font-size:12px;">
         <thead><tr><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th><th></th></tr></thead>
         <tbody>${list.map(a => `<tr id="relay-add-${a.id}">
             <td><strong>${bib(a.bib_number)}</strong></td>
             <td style="text-align:left;">${a.name}</td>
-            <td style="text-align:left;font-size:10px;">${a.team||''}</td>
+            <td style="text-align:left;font-size:12px;">${a.team||''}</td>
             <td><button class="btn btn-xs btn-primary" onclick="addRelayMemberToTeam(${eventEntryId},${a.id},'${(teamName||'').replace(/'/g,"\\'")}')">추가</button></td>
         </tr>`).join('')}</tbody>
     </table>`;
@@ -949,7 +949,7 @@ function filterRelayAddList() {
     const el = document.getElementById('relay-add-list');
     if (!el) return;
     if (!q) {
-        el.innerHTML = '<p style="color:var(--text-muted);font-size:11px;text-align:center;padding:8px;">선수명 또는 BIB를 검색하세요</p>';
+        el.innerHTML = '<p style="color:var(--text-muted);font-size:12px;text-align:center;padding:8px;">선수명 또는 BIB를 검색하세요</p>';
         return;
     }
     const list = (window._relayAvailableAthletes || []).filter(a =>
@@ -957,7 +957,7 @@ function filterRelayAddList() {
     ).slice(0, 50);
     el.innerHTML = list.length > 0
         ? _renderRelayAddList(list, window._relayEventEntryId, window._relayTeamName)
-        : '<p style="color:var(--text-muted);font-size:11px;text-align:center;padding:8px;">검색 결과가 없습니다.</p>';
+        : '<p style="color:var(--text-muted);font-size:12px;text-align:center;padding:8px;">검색 결과가 없습니다.</p>';
 }
 
 function closeRelayModal() {
@@ -1048,7 +1048,7 @@ async function showAddAthleteModal() {
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `<div class="modal" style="width:500px;max-width:95vw;max-height:85vh;overflow-y:auto;">
         <div class="modal-header">
-            <div class="modal-title">선수 추가 <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(${available.length}명 추가 가능)</span></div>
+            <div class="modal-title">선수 추가 <span style="font-size:12px;color:var(--text-muted);font-weight:400;">(${available.length}명 추가 가능)</span></div>
             <button class="btn btn-ghost btn-sm" onclick="document.getElementById('add-athlete-modal').remove()">닫기</button>
         </div>
         <div style="padding:16px;">
@@ -1071,7 +1071,7 @@ function _renderAddAthleteList(list) {
         <tbody>${list.map(a => `<tr id="add-ath-row-${a.id}">
             <td><strong>${bib(a.bib_number)}</strong></td>
             <td style="text-align:left;">${a.name}</td>
-            <td style="font-size:11px;text-align:left;">${a.team||''}</td>
+            <td style="font-size:12px;text-align:left;">${a.team||''}</td>
             <td><button class="btn btn-sm btn-primary" onclick="doAddAthlete(${a.id})" title="이 선수를 현재 조에 추가합니다">추가</button></td>
         </tr>`).join('')}</tbody>
     </table>`;
@@ -1295,7 +1295,7 @@ async function printCallroom(mode) {
         tablesHtml += `<div class="print-heat-block">
             <h3 style="margin:0 0 4px;font-size:15px;border-bottom:2px solid #333;padding-bottom:4px;">
                 ${heat.heat_number}조
-                <span style="font-size:12px;font-weight:400;color:#666;margin-left:8px;">
+                <span style="font-size:12px;font-weight:400;color:#5F5C56;margin-left:8px;">
                     출석 ${cIn}/${total} | 결석 ${nS}
                 </span>
             </h3>`;
@@ -1313,9 +1313,9 @@ async function printCallroom(mode) {
             // 그룹 헤더 (A/B 가 있을 때만)
             if (hasSubGroup) {
                 const groupLabel = grp ? `${grp} 그룹` : '미지정';
-                tablesHtml += `<div style="margin-top:8px;padding:4px 8px;background:#f0f0f0;border-left:4px solid ${grp==='A'?'#555':grp==='B'?'#8E2A6B':'#bbb'};font-size:13px;font-weight:700;">
+                tablesHtml += `<div style="margin-top:8px;padding:4px 8px;background:#F1EFEA;border-left:4px solid ${grp==='A'?'#555':grp==='B'?'#8E2A6B':'#C4C0B7'};font-size:13px;font-weight:700;">
                     ${groupLabel}
-                    <span style="font-size:11px;font-weight:400;color:#666;margin-left:8px;">
+                    <span style="font-size:12px;font-weight:400;color:#5F5C56;margin-left:8px;">
                         출석 ${gIn}/${gTotal} | 결석 ${gNS}
                     </span>
                 </div>`;
@@ -1337,7 +1337,7 @@ async function printCallroom(mode) {
                         <td><strong>${bib(e.bib_number)}</strong></td>
                         ${hasSubGroup ? `<td><strong style="color:${e.sub_group==='A'?'#555':e.sub_group==='B'?'#8E2A6B':'#999'};">${e.sub_group || '—'}</strong></td>` : ''}
                         <td style="text-align:left;">${e.name}</td>
-                        <td style="text-align:left;font-size:11px;">${e.team || ''}</td>
+                        <td style="text-align:left;font-size:12px;">${e.team || ''}</td>
                         <td>${e.status === 'checked_in' ? '출석' : e.status === 'no_show' ? '결석' : '—'}</td>
                         <td></td>
                     </tr>`).join('')}
@@ -1561,10 +1561,10 @@ function openBatchCallroom() {
     const gL = g => g === 'M' ? '남' : g === 'F' ? '여' : '혼성';
     const rL = r => ({ preliminary: '예선', semifinal: '준결승', final: '결승' }[r] || r);
     const stat = e => e.round_status === 'completed'
-        ? '<span style="color:#9ca3af;font-size:11px;">경기완료</span>'
+        ? '<span style="color:#6B6862;font-size:12px;">경기완료</span>'
         : e.round_status === 'in_progress'
-            ? '<span style="color:#f59e0b;font-size:11px;font-weight:700;">진행중</span>'
-            : '<span style="color:#16a34a;font-size:11px;">소집전</span>';
+            ? '<span style="color:#8A5A00;font-size:12px;font-weight:700;">진행중</span>'
+            : '<span style="color:#17723F;font-size:12px;">소집전</span>';
     // 부(division)별 그룹핑
     const groups = {}; const order = [];
     evts.forEach(e => { const d = e.division || '(부 없음)'; if (!groups[d]) { groups[d] = []; order.push(d); } groups[d].push(e); });
@@ -1572,18 +1572,18 @@ function openBatchCallroom() {
     order.forEach((div, gi) => {
         const list = groups[div];
         const divId = 'bcg-' + gi;
-        body += `<div style="margin-bottom:8px;border:1px solid #eee;border-radius:8px;overflow:hidden;">
+        body += `<div style="margin-bottom:8px;border:1px solid #E4E1DA;border-radius:8px;overflow:hidden;">
           <div style="padding:7px 12px;background:#F6E4DF;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;cursor:pointer;">
               <input type="checkbox" class="bc-divall" onclick="bcToggleDiv(this,'${divId}')"> ${div}
-              <span style="color:#999;font-weight:400;font-size:11px;">${list.length}종목</span>
+              <span style="color:#6B6862;font-weight:400;font-size:12px;">${list.length}종목</span>
             </label>
           </div><div>`;
         list.forEach(e => {
             const dis = e.round_status === 'completed';
-            body += `<label style="display:flex;align-items:center;gap:8px;padding:5px 14px;font-size:12px;border-top:1px solid #f5f5f5;${dis ? 'opacity:.55;' : 'cursor:pointer;'}">
+            body += `<label style="display:flex;align-items:center;gap:8px;padding:5px 14px;font-size:12px;border-top:1px solid #F1EFEA;${dis ? 'opacity:.55;' : 'cursor:pointer;'}">
               <input type="checkbox" class="bc-evt ${divId}" value="${e.id}" ${dis ? 'disabled' : ''} onchange="bcCount()">
-              <span style="flex:1;">${e.name} <span style="color:#777;">· ${gL(e.gender)} ${rL(e.round_type)}</span></span>
+              <span style="flex:1;">${e.name} <span style="color:#6B6862;">· ${gL(e.gender)} ${rL(e.round_type)}</span></span>
               ${stat(e)}
             </label>`;
         });
@@ -1595,16 +1595,16 @@ function openBatchCallroom() {
     m.innerHTML = `<div style="background:#fff;border-radius:12px;width:min(560px,97vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.2);">
       <div style="padding:13px 18px;background:#F6E4DF;display:flex;align-items:center;justify-content:space-between;">
         <div style="font-weight:800;font-size:15px;color:#B8432A;">${PaceIcons.svg('speaker', { style: 'margin-right:6px' })}일괄 소집</div>
-        <button onclick="closeBatchCallroom()" style="border:none;background:none;font-size:22px;line-height:1;cursor:pointer;color:#999;">&times;</button>
+        <button onclick="closeBatchCallroom()" style="border:none;background:none;font-size:22px;line-height:1;cursor:pointer;color:#6B6862;">&times;</button>
       </div>
-      <div style="padding:9px 14px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <input id="bc-judge" placeholder="판정관/운영자 이름(선택)" style="flex:1;min-width:140px;padding:6px 10px;border:1px solid #ddd;border-radius:6px;font-size:13px;">
+      <div style="padding:9px 14px;border-bottom:1px solid #E4E1DA;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <input id="bc-judge" placeholder="판정관/운영자 이름(선택)" style="flex:1;min-width:140px;padding:6px 10px;border:1px solid #D6D3CB;border-radius:6px;font-size:13px;">
         <button class="btn btn-sm btn-ghost" onclick="bcSelectAll(true)">전체선택</button>
         <button class="btn btn-sm btn-ghost" onclick="bcSelectAll(false)">해제</button>
       </div>
-      <div style="flex:1;overflow-y:auto;padding:10px 12px;background:#fcfcfc;">${body}</div>
-      <div style="padding:12px 16px;border-top:1px solid #eee;display:flex;align-items:center;gap:8px;">
-        <span id="bc-count" style="font-size:13px;color:#666;font-weight:700;">0개 선택</span>
+      <div style="flex:1;overflow-y:auto;padding:10px 12px;background:#FAF9F6;">${body}</div>
+      <div style="padding:12px 16px;border-top:1px solid #E4E1DA;display:flex;align-items:center;gap:8px;">
+        <span id="bc-count" style="font-size:13px;color:#5F5C56;font-weight:700;">0개 선택</span>
         <div style="flex:1;"></div>
         <button class="btn btn-outline" style="border-color:#B4232C;color:#B4232C;" onclick="bcRun('revert')">되돌리기</button>
         <button class="btn btn-primary" onclick="bcRun('complete')">소집완료</button>

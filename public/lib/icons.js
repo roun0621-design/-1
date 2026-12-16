@@ -48,6 +48,9 @@
         close:   '<path d="M12 12l24 24M36 12L12 36"/>',
         chevronDown:'<path d="M12 18l12 12 12-12"/>',
         chevronRight:'<path d="M18 12l12 12-12 12"/>',
+        chevronLeft:'<path d="M30 12L18 24l12 12"/>',
+        chevronUp:'<path d="M12 30l12-12 12 12"/>',
+        flag:    '<path d="M12 42V7"/><path d="M12 9h24l-6 8 6 8H12"/>',
     };
     function esc(s) { return String(s).replace(/"/g, '&quot;'); }
     function svg(name, opts) {

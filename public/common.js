@@ -578,7 +578,17 @@ function _jwtRefresh() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden && _isJwtSession() && due()) _jwtRefresh(); });
 })();
 
+// 쓰기 요청이 진행 중인 수 — 기록 입력 화면이 "저장이 끝나기 전에는 표를 다시 그리지 않는다"를 지키는 데 쓴다(record.js _judgeBusy).
+//   저장 중인 입력칸은 disabled 라 포커스가 없어 보이고, 그 틈에 실시간 신호로 표가 다시 정렬되면 다음 칸 이동이 다른 선수에게 간다(2026-12-17 검토).
+let _apiWritesInFlight = 0;
+function apiWritesInFlight() { return _apiWritesInFlight; }
 async function api(method, path, body, explicitKey) {
+    if (method === 'GET') return _apiCall(method, path, body, explicitKey);
+    _apiWritesInFlight++;
+    try { return await _apiCall(method, path, body, explicitKey); }
+    finally { if (--_apiWritesInFlight <= 0) { _apiWritesInFlight = 0; try { document.dispatchEvent(new Event('pace:writes-idle')); } catch (e) {} } }
+}
+async function _apiCall(method, path, body, explicitKey) {
     const opts = { method, headers: { 'Content-Type': 'application/json' } };
     if (explicitKey) opts.headers['x-admin-key'] = String(explicitKey);
     // Auto-inject admin_key for all write operations (body + x-admin-key header —
@@ -599,17 +609,19 @@ async function api(method, path, body, explicitKey) {
         if (Date.now() - at > 5 * 60 * 1000 && await _jwtRefresh()) res = await fetch(path, opts);
     }
     // SW가 오프라인 큐잉한 응답 감지
+    //   본문은 한 번만 읽는다 — 예전엔 캐시된 GET 응답(배열·객체 그대로, offline 표시 없음)을 여기서 읽고 아래에서 또 읽어
+    //   "body stream already read" 로 실패했다: 끊긴 채 화면을 열면 캐시에 데이터가 있어도 전부 '불러오지 못했습니다'(2026-12-17 검토).
+    let data;
     if (res.headers.get('X-Offline') === 'true') {
-        const data = await res.json();
-        if (data.queued) {
+        data = await res.json();
+        if (data && data.queued) {
             _offlineState.pendingCount++;
             _updateOfflineBanner();
             console.log(`[Offline] 큐잉됨: ${method} ${path}`);
             return data; // queued 응답을 성공으로 반환
         }
-        if (data.offline && !data.error) return data; // 캐시된 GET 응답
-    }
-    const data = await res.json();
+        if (res.ok) return data; // 캐시된 GET 응답 (서비스워커가 저장해 둔 마지막 응답 그대로)
+    } else data = await res.json();
     if (!res.ok) throw { status: res.status, ...data };
     if (method !== 'GET' && _offlineState.pendingCount > 0) _triggerOfflineSync();   // 방금 서버에 닿았다 → 밀린 입력도 보낸다
     return data;
@@ -793,7 +805,7 @@ function getGenderBg(gender) {
     if (gender === 'M') return '#e8eaf0';
     if (gender === 'F') return '#F1E3EC';
     if (gender === 'X') return '#F6E4DF';
-    return '#f5f5f5';
+    return '#F1EFEA';
 }
 function getGenderLabel(gender) {
     return { M: '남자', F: '여자', X: '혼성' }[gender] || '';
@@ -810,12 +822,18 @@ let _sseReconnectCallbacks = [];
 // 대회 구독 (2026-12-16): 화면이 자기 대회를 알리면 서버는 그 대회의 신호만 보내고, 화면도 다른 대회의 신호에는 반응하지 않는다.
 //   알리지 않은 화면은 예전처럼 모든 신호를 받는다. 관중이 많은 화면(대시보드·결과)이 쓴다.
 let _sseCompId = null;          // 구독한 대회
-let _sseConnComp = null;        // 지금 연결이 어느 대회로 열렸는가
-function sseSubscribeCompetition(id) {
+let _sseAlso = '';              // 함께 받을 대회들(합동 종목: 다른 대회 선수와 같은 조에서 뛴다) — 정렬한 쉼표 목록
+let _sseConnComp = null;        // 지금 연결이 어느 구독으로 열렸는가 ('대회|함께 받을 대회')
+const _sseSubKey = () => (_sseCompId || '') + '|' + _sseAlso;
+/** 대회 구독. also(배열)를 주면 그 대회들의 신호도 받는다 — 생략하면 지금 값을 그대로 둔다(대회가 바뀌면 비운다) */
+function sseSubscribeCompetition(id, also) {
     const cid = (id != null && /^\d+$/.test(String(id))) ? String(id) : null;
-    if (cid === _sseCompId) return;
-    _sseCompId = cid;
-    if (_sseConnection && _sseConnComp !== cid) {       // 다른 대회(또는 전체)로 열린 연결 → 다시 연다
+    let extra = (cid === _sseCompId) ? _sseAlso : '';
+    if (Array.isArray(also)) extra = Array.from(new Set(also.map(String).filter(x => /^\d+$/.test(x) && x !== cid))).sort().join(',');
+    if (!cid) extra = '';
+    if (cid === _sseCompId && extra === _sseAlso) return;
+    _sseCompId = cid; _sseAlso = extra;
+    if (_sseConnection && _sseConnComp !== _sseSubKey()) {       // 다른 구독(또는 전체)으로 열린 연결 → 다시 연다
         try { _sseConnection.close(); } catch (e) {}
         _sseConnection = null;
         connectSSE();
@@ -826,8 +844,9 @@ function connectSSE() {
     if (_sseReconnectTimer) { clearTimeout(_sseReconnectTimer); _sseReconnectTimer = null; }
     const wasReconnect = !!_sseConnection || _sseReconnectTimer !== null;
     try {
-        _sseConnComp = _sseCompId;
-        _sseConnection = new EventSource('/api/sse' + (_sseCompId ? '?competition_id=' + _sseCompId : ''));
+        _sseConnComp = _sseSubKey();
+        const _also = _sseAlso ? _sseAlso.split(',') : [];
+        _sseConnection = new EventSource('/api/sse' + (_sseCompId ? '?competition_id=' + _sseCompId + (_also.length ? '&also=' + _also.join(',') : '') : ''));
         _sseConnection.addEventListener('connected', () => {
             console.log('[SSE] Connected');
             // Fire reconnect callbacks (refresh stale data)
@@ -836,7 +855,7 @@ function connectSSE() {
         ['result_update','entry_status','event_completed','callroom_complete','height_update','combined_update','event_reverted','operation_log','event_status_changed','wind_update','pacing_update','record_break_detected','record_break_resolved','record_break_wind_skipped','competition_status','heat_update'].forEach(evt => {
             _sseConnection.addEventListener(evt, (e) => {
                 const d = JSON.parse(e.data);
-                if (_sseCompId && d && d.competition_id != null && String(d.competition_id) !== _sseCompId) return;   // 다른 대회의 신호
+                if (_sseCompId && d && d.competition_id != null && String(d.competition_id) !== _sseCompId && !(_sseAlso && _sseAlso.split(',').includes(String(d.competition_id)))) return;   // 다른 대회의 신호
                 notifySSE(evt, d);
             });
         });
@@ -928,7 +947,7 @@ function _showRecordBreakToast(data) {
         : (data.value || '');
     // Inject inline overlay (auto-dismiss after 8s, click to close)
     const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;top:20px;right:20px;z-index:10000;max-width:420px;background:linear-gradient(135deg,#fff6dd,#fffbea);border:2px solid #d4a017;border-radius:12px;padding:14px 18px;box-shadow:0 8px 32px rgba(212,160,23,.35);cursor:pointer;animation:slideInRight .35s ease;font-family:var(--font-base,system-ui);';
+    overlay.style.cssText = 'position:fixed;top:20px;right:20px;z-index:10000;max-width:420px;background:linear-gradient(135deg,#fff6dd,#FEF6DC);border:2px solid #d4a017;border-radius:12px;padding:14px 18px;box-shadow:0 8px 32px rgba(212,160,23,.35);cursor:pointer;animation:slideInRight .35s ease;font-family:var(--font-base,system-ui);';
     overlay.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
             <span style="font-size:24px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/><path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/><path d="M10 17h4v4h-4z"/><path d="M8 21h8"/></svg></span>
@@ -936,9 +955,9 @@ function _showRecordBreakToast(data) {
         </div>
         <div style="color:#5a3a00;font-size:13px;line-height:1.45;">
             <strong>${data.event_name || ''}</strong> — ${data.athlete_name || ''}
-            ${data.athlete_team ? `<span style="color:#8a6500;">(${data.athlete_team})</span>` : ''}
+            ${data.athlete_team ? `<span style="color:#8A5A00;">(${data.athlete_team})</span>` : ''}
             <div style="font-family:var(--font-mono,monospace);font-size:16px;font-weight:700;margin-top:4px;color:#b87400;">${valStr}</div>
-            <div style="margin-top:8px;font-size:11px;color:#8a6500;">관리자 화면에서 승인하시면 기록이 갱신됩니다. 클릭하여 닫기.</div>
+            <div style="margin-top:8px;font-size:12px;color:#8A5A00;">관리자 화면에서 승인하시면 기록이 갱신됩니다. 클릭하여 닫기.</div>
         </div>`;
     overlay.onclick = () => overlay.remove();
     document.body.appendChild(overlay);
@@ -993,29 +1012,29 @@ async function renderCompInfoBar(containerId) {
         if (info.federation) {
             const fed = feds.find(f => f.code === info.federation);
             if (fed) {
-                fedBadge = `<span style="background:${fed.badge_bg};color:${fed.badge_color};padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;">${fed.code}</span>`;
+                fedBadge = `<span style="background:${fed.badge_bg};color:${fed.badge_color};padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;">${fed.code}</span>`;
             } else {
-                fedBadge = `<span style="background:#f5f5f5;color:#616161;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;">${info.federation}</span>`;
+                fedBadge = `<span style="background:#F1EFEA;color:#5F5C56;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;">${info.federation}</span>`;
             }
         }
         const role = localStorage.getItem('pace_role') || 'viewer';
         // Shared button style for comp-info-bar action buttons
         // (간격은 .comp-info-actions 의 gap 이 담당 — 버튼 자체엔 margin 없음)
-        const _cibBtnBase = 'white-space:nowrap;font-size:12px;font-weight:600;padding:3px 13px;border:none;border-radius:999px;color:#fff;cursor:pointer;transition:all 0.15s;letter-spacing:0.2px;';
+        // 버튼은 아웃라인(Secondary) 한 종류 — 이 줄의 버튼은 화면 이동·보조 기능이라 채움(Primary)을 쓰지 않는다 (DESIGN_SYSTEM §5, 2026-12-17)
         const docBtnHtml = role !== 'viewer'
-            ? `<button id="comp-doc-btn" style="${_cibBtnBase}background:#C24A2E;box-shadow:0 2px 6px rgba(194,74,46,0.3);" onmouseover="this.style.boxShadow='0 4px 12px rgba(194,74,46,0.4)';this.style.transform='translateY(-1px)'" onmouseout="this.style.boxShadow='0 2px 6px rgba(194,74,46,0.3)';this.style.transform=''" onclick="openDocumentList()">&#44592;&#47197;&#51648;</button>`
+            ? `<button id="comp-doc-btn" type="button" class="btn btn-sm btn-outline cib-btn" onclick="openDocumentList()">&#44592;&#47197;&#51648;</button>`
             : '';
         // 대시보드 모드에서는 히어로 카드가 시간표 진입점을 대체하므로 상단 버튼 숨김
         const isDashboardMode = document.body.classList.contains('dashboard-mode');
-        const ttBtnHtml = isDashboardMode ? '' : `<button id="comp-tt-btn" style="${_cibBtnBase}background:#0E0E10;box-shadow:0 2px 6px rgba(14,14,16,0.3);" onmouseover="this.style.boxShadow='0 4px 12px rgba(14,14,16,0.4)';this.style.transform='translateY(-1px)'" onmouseout="this.style.boxShadow='0 2px 6px rgba(14,14,16,0.3)';this.style.transform=''" onclick="openTimetable()">&#49884;&#44036;&#54364;</button>`;
+        const ttBtnHtml = isDashboardMode ? '' : `<button id="comp-tt-btn" type="button" class="btn btn-sm btn-outline cib-btn" onclick="openTimetable()">&#49884;&#44036;&#54364;</button>`;
         // 정보(줄1) 와 액션 버튼(줄2) 을 분리 → 대회명이 길어도 버튼이 항상 한 줄에 나란히
         el.innerHTML = `<div class="comp-info-main">
                 <span class="comp-info-name">${info.name || ''}</span>
                 <span id="comp-switch-slot"></span>
                 ${fedBadge}
-                <span class="comp-info-sep">|</span>
+                <span class="comp-info-sep" aria-hidden="true"></span>
                 <span class="comp-info-dates">${info.dates || ''}</span>
-                <span class="comp-info-sep">|</span>
+                <span class="comp-info-sep" aria-hidden="true"></span>
                 <span class="comp-info-venue">${info.venue || ''}</span>
             </div>
             <div class="comp-info-actions" id="comp-info-actions">${docBtnHtml}${ttBtnHtml}</div>`;
@@ -1026,8 +1045,10 @@ async function renderCompInfoBar(containerId) {
             if (slot && comps.length > 1) {
                 const cur = getCompetitionId(), page = _currentPageName();
                 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-                slot.innerHTML = `<select aria-label="대회 바꾸기" title="다른 대회 보기" style="margin-left:6px;padding:2px 22px 2px 8px;border:1px solid var(--gray);border-radius:999px;background:#fff;font-size:11px;font-weight:700;color:#555;cursor:pointer;max-width:200px;">
-                    ${comps.map(c => `<option value="${c.id}" ${String(c.id) === String(cur) ? 'selected' : ''}>${c.status === 'active' ? '● ' : '○ '}${esc(c.name)}</option>`).join('')}</select>`;
+                // 선택칸이 곧 대회명이다(2026-12-17) — 이름 옆에 같은 이름의 선택칸이 또 있었고, 폰에서는 선택칸이 잘려(…) 누를 수 없었다
+                const nameEl = el.querySelector('.comp-info-name'); if (nameEl) nameEl.style.display = 'none';
+                slot.innerHTML = `<select class="comp-switch" aria-label="대회 바꾸기" title="다른 대회 보기">
+                    ${comps.map(c => `<option value="${c.id}" ${String(c.id) === String(cur) ? 'selected' : ''}>${esc(c.name)}${c.status === 'active' ? ' · LIVE' : ''}</option>`).join('')}</select>`;
                 slot.querySelector('select').addEventListener('change', function () { setCompetitionId(this.value); location.href = '/' + page + '.html?comp=' + this.value; });
             }
         } catch (e) {}
@@ -1061,7 +1082,7 @@ function _cnApplicable(p, ignoreDismiss) {
 
 function _cnBuildHtml(p, idx, total) {
     const hasNext = idx < total - 1;
-    const counter = total > 1 ? `<span style="font-size:10px;color:var(--text-muted);margin-left:8px;">(${idx + 1}/${total})</span>` : '';
+    const counter = total > 1 ? `<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">(${idx + 1}/${total})</span>` : '';
     let html = `<div style="text-align:center;margin-bottom:16px;">
         <div style="font-family:'Audiowide',sans-serif;font-size:18px;letter-spacing:2px;">${p.title || '공지'} ${counter}</div>
         ${p.subtitle ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${(p.subtitle || '').replace(/\n/g, '<br>')}</div>` : ''}
@@ -1070,15 +1091,15 @@ function _cnBuildHtml(p, idx, total) {
     if (p.intro_text) html += `<div style="font-size:13px;line-height:1.6;margin-bottom:16px;">${(p.intro_text || '').replace(/\n/g, '<br>')}</div>`;
     (p.sections || []).filter(s => s.is_active !== 0).forEach(s => {
         html += `<details style="margin-bottom:8px;border:1px solid var(--gray);border-radius:8px;overflow:hidden;">
-            <summary style="padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;background:#f9fafb;">${s.title || ''}</summary>
+            <summary style="padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;background:#FAF9F6;">${s.title || ''}</summary>
             <div style="padding:10px 14px;font-size:12px;line-height:1.7;">${(s.content || '').replace(/\n/g, '<br>')}</div>
             ${s.link_btn_text ? `<div style="padding:0 14px 10px;"><a href="${s.link_btn_url || '#'}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:12px;color:var(--primary);font-weight:600;text-decoration:none;">${s.link_btn_text} →</a></div>` : ''}
         </details>`;
     });
     if (p.bottom_btn_active && p.bottom_btn_text) {
-        html += `<div style="margin-top:16px;padding:16px;background:#f0f9ff;border-radius:8px;text-align:center;border:1px solid #c0c0c0;">
+        html += `<div style="margin-top:16px;padding:16px;background:#f0f9ff;border-radius:8px;text-align:center;border:1px solid #D6D3CB;">
             <div style="font-size:14px;font-weight:600;">${p.bottom_btn_text}</div>
-            ${p.bottom_btn_desc ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${p.bottom_btn_desc}</div>` : ''}
+            ${p.bottom_btn_desc ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${p.bottom_btn_desc}</div>` : ''}
             ${p.bottom_btn_link ? `<div style="margin-top:8px;"><a href="${p.bottom_btn_link}" onclick="event.stopPropagation();_cnClose();" style="display:inline-block;padding:8px 20px;background:var(--green);color:#fff;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;">이동 →</a></div>` : ''}
         </div>`;
     }
@@ -1134,10 +1155,8 @@ function renderCompNoticeButton() {
     if (!btn) {
         btn = document.createElement('button');
         btn.id = 'comp-notice-btn';
-        btn.style.cssText = 'white-space:nowrap;font-size:12px;font-weight:600;padding:3px 13px;border:none;border-radius:999px;color:#fff;cursor:pointer;transition:all 0.15s;letter-spacing:0.2px;background:linear-gradient(135deg,#e0574f,#b23b34);box-shadow:0 2px 6px rgba(178,59,52,0.3);';
+        btn.type = 'button'; btn.className = 'btn btn-sm btn-outline cib-btn cib-notice';   // 공지는 타탄 글자 아웃라인 — 채움·그라데이션 없이
         btn.textContent = '공지';
-        btn.onmouseover = () => { btn.style.transform = 'translateY(-1px)'; };
-        btn.onmouseout = () => { btn.style.transform = ''; };
         btn.onclick = openCompNoticePopup;
         bar.appendChild(btn);
     }
@@ -1195,14 +1214,13 @@ async function renderCompSelector(currentPage) {
             return;
         }
         const opts = comps.map(c => {
-            const dot = c.status === 'active' ? '\u25CF' : '\u25CB';
-            return `<option value="${c.id}" ${String(c.id) === currentId ? 'selected' : ''}>${dot} ${c.name}</option>`;
+            return `<option value="${c.id}" ${String(c.id) === currentId ? 'selected' : ''}>${c.name}${c.status === 'active' ? ' · LIVE' : ''}</option>`;
         }).join('');
         container.style.cssText = 'margin-bottom:8px;';
-        container.innerHTML = `<select id="comp-dropdown" style="
-            width:100%; padding:10px 32px 10px 12px; border-radius:8px;
-            border:none; font-size:13px; font-weight:700; letter-spacing:0.3px;
-            background:#C24A2E; color:#fff;
+        container.innerHTML = `<select id="comp-dropdown" aria-label="대회 바꾸기" style="
+            width:100%; min-height:40px; padding:0 28px 0 12px; border-radius:8px;
+            border:1px solid var(--gray); font-size:13px; font-weight:700;
+            background:var(--white); color:var(--text);
             cursor:pointer; appearance:auto;
             -webkit-appearance:auto;
         ">${opts}</select>`;
@@ -1523,7 +1541,7 @@ function _buildMobileMenu(pages, currentPage, role) {
     })();
     const _isLoggedIn = (role !== 'viewer') || !!_ju;
     const loginLabel = _isLoggedIn ? '\ub85c\uadf8\uc544\uc6c3' : '\ub85c\uadf8\uc778';
-    const loginColor = _isLoggedIn ? 'color:#E53935;' : '';
+    const loginColor = _isLoggedIn ? 'color:#B4232C;' : '';
 
     menu.innerHTML = `
         <div class="mobile-menu-header">
@@ -1780,24 +1798,24 @@ function openVideoModal(url, title) {
             </div>
         </div>
     `;
-    footer.style.cssText = 'text-align:center;padding:24px 16px 18px;margin-top:40px;border-top:1px solid #e5e7eb;background:#fafbfc;';
+    footer.style.cssText = 'text-align:center;padding:24px 16px 18px;margin-top:40px;border-top:1px solid #E4E1DA;background:#FAF9F6;';
     const style = document.createElement('style');
     style.textContent = `
         @import url('https://fonts.googleapis.com/css2?family=Audiowide&display=swap');
         #pacerise-footer .pr-footer-inner { max-width:600px; margin:0 auto; }
-        #pacerise-footer .pr-footer-brand { font-family:'Audiowide','Noto Sans KR',sans-serif; font-size:11px; color:#9ca3af; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px; }
-        #pacerise-footer .pr-footer-powered { font-size:10px; color:#b0b8c4; margin-bottom:8px; }
-        #pacerise-footer .pr-footer-logo { font-family:'Audiowide','Noto Sans KR',sans-serif; font-size:12px; color:#6b7280; letter-spacing:2px; }
-        #pacerise-footer .pr-footer-links { font-size:10px; color:#9ca3af; }
-        #pacerise-footer .pr-footer-links a { color:#6b7280; text-decoration:none; transition:color 0.15s; }
+        #pacerise-footer .pr-footer-brand { font-family:'Audiowide','Noto Sans KR',sans-serif; font-size:12px; color:#6B6862; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px; }
+        #pacerise-footer .pr-footer-powered { font-size:12px; color:#6B6862; margin-bottom:8px; }
+        #pacerise-footer .pr-footer-logo { font-family:'Audiowide','Noto Sans KR',sans-serif; font-size:12px; color:#5F5C56; letter-spacing:2px; }
+        #pacerise-footer .pr-footer-links { font-size:12px; color:#6B6862; }
+        #pacerise-footer .pr-footer-links a { color:#5F5C56; text-decoration:none; transition:color 0.15s; }
         #pacerise-footer .pr-footer-links a:hover { color:#B8432A; }
-        #pacerise-footer .pr-footer-sep { margin:0 8px; color:#d1d5db; }
-        #pacerise-footer .pr-footer-privacy { margin-top:12px; border-top:1px solid #e5e7eb; padding-top:10px; }
-        #pacerise-footer .pr-footer-privacy summary { font-size:10px; color:#9ca3af; cursor:pointer; }
-        #pacerise-footer .pr-footer-privacy summary:hover { color:#6b7280; }
-        #pacerise-footer .pr-privacy-content { text-align:left; font-size:10px; color:#6b7280; line-height:1.6; margin-top:8px; }
+        #pacerise-footer .pr-footer-sep { margin:0 8px; color:#B8B4AB; }
+        #pacerise-footer .pr-footer-privacy { margin-top:12px; border-top:1px solid #E4E1DA; padding-top:10px; }
+        #pacerise-footer .pr-footer-privacy summary { font-size:12px; color:#6B6862; cursor:pointer; }
+        #pacerise-footer .pr-footer-privacy summary:hover { color:#5F5C56; }
+        #pacerise-footer .pr-privacy-content { text-align:left; font-size:12px; color:#5F5C56; line-height:1.6; margin-top:8px; }
         #pacerise-footer .pr-privacy-content p { margin-bottom:6px; }
-        #pacerise-footer .pr-privacy-content strong { color:#374151; }
+        #pacerise-footer .pr-privacy-content strong { color:#4A4743; }
     `;
     document.head.appendChild(style);
     document.body.appendChild(footer);
@@ -1806,6 +1824,15 @@ function openVideoModal(url, title) {
 // ============================================================
 // Toast Notification
 // ============================================================
+// 작은 방향 아이콘 · 상태 점 — 글자 기호(▼ ▶ ← → ● ○) 대신 쓴다 (DESIGN_SYSTEM §2: 아이콘은 선 아이콘 한 세트, 트리 기호·기호만 있는 버튼 금지)
+function uiChevron(dir, size) {
+    const d = { down: 'M12 18l12 12 12-12', up: 'M12 30l12-12 12 12', left: 'M30 12L18 24l12 12', right: 'M18 12l12 12-12 12' }[dir] || 'M18 12l12 12-12 12';
+    const s = size || 14;
+    return `<svg class="ui-icon" width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function uiIcon(name, size) { return (typeof PaceIcons !== 'undefined' && PaceIcons.svg) ? PaceIcons.svg(name, { size: size || 14 }) : ''; }
+function uiDot(color) { return color ? `<span class="st-dot" style="background:${color};"></span>` : '<span class="st-dot st-dot-off"></span>'; }
+
 function showToast(message, type = 'success', duration = 2000) {
     let container = document.getElementById('toast-container');
     if (!container) {
@@ -1839,15 +1866,15 @@ function registerShortcuts(title, rows) { _shortcutSections.push({ title, rows: 
 function showShortcutHelp() {
     if (document.getElementById('shortcut-help')) return;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const kbd = k => k.split('/').map(x => `<kbd style="display:inline-block;min-width:22px;padding:2px 6px;border:1px solid #c9c4b8;border-bottom-width:2px;border-radius:5px;background:#faf8f3;font-family:ui-monospace,monospace;font-size:11px;color:#333;text-align:center;">${esc(x.trim())}</kbd>`).join('<span style="color:#999;margin:0 3px;">/</span>');
+    const kbd = k => k.split('/').map(x => `<kbd style="display:inline-block;min-width:22px;padding:2px 6px;border:1px solid #c9c4b8;border-bottom-width:2px;border-radius:5px;background:#faf8f3;font-family:ui-monospace,monospace;font-size:12px;color:#4A4743;text-align:center;">${esc(x.trim())}</kbd>`).join('<span style="color:#6B6862;margin:0 3px;">/</span>');
     const sections = [{ title: '공통', rows: [['?', '이 도움말'], ['Esc', '창 닫기 · 입력 취소']] }, ..._shortcutSections];
     const wrap = document.createElement('div');
     wrap.id = 'shortcut-help';
     wrap.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(20,18,15,.45);display:flex;align-items:center;justify-content:center;padding:16px;';
-    wrap.innerHTML = `<div role="dialog" aria-modal="true" aria-label="단축키" style="background:#fff;color:#1f1d1a;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:18px 20px;">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><h3 style="margin:0;font-size:16px;">단축키</h3><span style="font-size:12px;color:#777;">입력칸 밖에서 <kbd>?</kbd></span><button type="button" class="btn btn-sm btn-ghost" style="margin-left:auto;" onclick="document.getElementById('shortcut-help').remove()">닫기</button></div>
+    wrap.innerHTML = `<div role="dialog" aria-modal="true" aria-label="단축키" style="background:#fff;color:#0E0E10;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:18px 20px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><h3 style="margin:0;font-size:16px;">단축키</h3><span style="font-size:12px;color:#6B6862;">입력칸 밖에서 <kbd>?</kbd></span><button type="button" class="btn btn-sm btn-ghost" style="margin-left:auto;" onclick="document.getElementById('shortcut-help').remove()">닫기</button></div>
         ${sections.map(sec => `<div style="margin:10px 0 4px;font-size:12px;font-weight:800;color:#B8432A;letter-spacing:.04em;">${esc(sec.title)}</div>
-            <table style="width:100%;border-collapse:collapse;font-size:13px;">${sec.rows.map(([k, d]) => `<tr><td style="padding:5px 8px 5px 0;white-space:nowrap;width:1%;">${kbd(k)}</td><td style="padding:5px 0;color:#333;">${esc(d)}</td></tr>`).join('')}</table>`).join('')}
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">${sec.rows.map(([k, d]) => `<tr><td style="padding:5px 8px 5px 0;white-space:nowrap;width:1%;">${kbd(k)}</td><td style="padding:5px 0;color:#4A4743;">${esc(d)}</td></tr>`).join('')}</table>`).join('')}
     </div>`;
     wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
     document.body.appendChild(wrap);
@@ -2050,7 +2077,7 @@ function _updateOfflineBadge() {
         if (!badge) {
             badge = document.createElement('div');
             badge.id = 'offline-badge';
-            badge.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#f59e0b;color:#fff;text-align:center;font-size:11px;font-weight:700;padding:3px 0;letter-spacing:0.5px;';
+            badge.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99998;background:#f59e0b;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:3px 0;letter-spacing:0.5px;';
             badge.textContent = 'OFFLINE MODE';
             document.body.appendChild(badge);
         }
@@ -2113,11 +2140,11 @@ async function openTimetable(compId) {
         });
 
         // Header (matching document list modal style)
-        const headerHtml = `<div style="background:linear-gradient(135deg,#f0f0f0,#d8d8d8);padding:18px 22px;border-bottom:1px solid #c0c0c0;flex-shrink:0;">
+        const headerHtml = `<div style="background:linear-gradient(135deg,#F1EFEA,#D6D3CB);padding:18px 22px;border-bottom:1px solid #D6D3CB;flex-shrink:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
                 <div>
                     <h3 style="font-size:18px;font-weight:800;margin:0;color:#4a4a4a;">경기 시간표</h3>
-                    <p style="font-size:11px;color:#8a8a8a;margin:3px 0 0;font-weight:500;">Competition Timetable · 총 ${totalItems}개 경기</p>
+                    <p style="font-size:12px;color:#8a8a8a;margin:3px 0 0;font-weight:500;">Competition Timetable · 총 ${totalItems}개 경기</p>
                 </div>
                 ${prCloseBtn("document.getElementById('timetable-overlay').remove()")}
             </div>
@@ -2130,9 +2157,9 @@ async function openTimetable(compId) {
             .tt-row{display:grid;align-items:center;gap:4px 8px;padding:9px 12px;
                 grid-template-columns:44px 170px minmax(0,1fr) auto;
                 grid-template-areas:"time front name tail";}
-            .tt-time{grid-area:time;font-weight:700;color:#333;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+            .tt-time{grid-area:time;font-weight:700;color:#4A4743;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;}
             .tt-front{grid-area:front;display:flex;flex-wrap:wrap;gap:3px;align-items:center;overflow:hidden;}
-            .tt-name{grid-area:name;font-weight:600;font-size:13px;color:#222;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+            .tt-name{grid-area:name;font-weight:600;font-size:13px;color:#0E0E10;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
             .tt-tail{grid-area:tail;display:flex;gap:3px;align-items:center;justify-self:end;flex-shrink:0;}
             @media (max-width:600px){
                 .tt-row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:5px;
@@ -2215,7 +2242,7 @@ async function openTimetable(compId) {
             if (!date && data.start_date) { const b = new Date(data.start_date + 'T00:00:00'); b.setDate(b.getDate() + (Number(d) - 1)); date = isFinite(b) ? `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2, '0')}-${String(b.getDate()).padStart(2, '0')}` : null; }
             if (!date) return `${d}일차`;
             const dt = new Date(date + 'T00:00:00'); const wd = '일월화수목금토'[dt.getDay()];
-            return `${dt.getMonth() + 1}/${dt.getDate()}(${wd})<span style="font-size:10px;opacity:.7;margin-left:3px;">${d}일차</span>`;
+            return `${dt.getMonth() + 1}/${dt.getDate()}(${wd})<span style="font-size:12px;opacity:.7;margin-left:3px;">${d}일차</span>`;
         }
         // 날짜 이동: ◀ [9/24(목) · 2일차 (13) ▾] ▶ — 날짜를 누르면 전체 날짜 목록이 아래로 펼쳐진다 (일주일짜리 대회도 한 줄)
         function renderDayTabs() {
@@ -2226,7 +2253,7 @@ async function openTimetable(compId) {
                     const dd = data.days[d] || {};
                     const cnt = (dd.track || []).length + (dd.field || []).length;
                     const isActive = d === activeDay;
-                    return `<button type="button" onclick="window._ttShowDay(${d})" style="padding:6px 14px;border-radius:20px;border:1.5px solid ${isActive ? '#6b6b6b' : '#d0d0d0'};background:${isActive ? '#6b6b6b' : '#fff'};color:${isActive ? '#fff' : '#555'};font-size:12px;font-weight:${isActive ? '700' : '500'};cursor:pointer;display:inline-flex;align-items:center;gap:4px;">${_ttDayLabel(d, dd, data)} <span style="font-size:10px;opacity:.7;">(${cnt})</span></button>`;
+                    return `<button type="button" onclick="window._ttShowDay(${d})" style="padding:6px 14px;border-radius:20px;border:1.5px solid ${isActive ? '#6b6b6b' : '#D6D3CB'};background:${isActive ? '#6b6b6b' : '#fff'};color:${isActive ? '#fff' : '#555'};font-size:12px;font-weight:${isActive ? '700' : '500'};cursor:pointer;display:inline-flex;align-items:center;gap:4px;">${_ttDayLabel(d, dd, data)} <span style="font-size:12px;opacity:.7;">(${cnt})</span></button>`;
                 }).join('');
                 return;
             }
@@ -2235,12 +2262,12 @@ async function openTimetable(compId) {
             const cntOf = d => { const dd = data.days[d] || {}; return (dd.track || []).length + (dd.field || []).length; };
             // 애플식으로 담백하게: 테두리 없는 쉐브론(터치 영역 40px, 글리프 20px), 가운데는 글자만(날짜 굵게 · 일차 연하게), 아래로 작은 목록
             const chev = dir => `<svg class="ui-icon" width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M30 12L18 24l12 12' : 'M18 12l12 12-12 12'}"/></svg>`;   // 공통 아이콘 체계(48 viewBox, 선 ≈1.2px)
-            const btn = (dis, dir) => `<button type="button" ${dis ? 'disabled' : ''} onclick="window._ttShowDay(${dis ? activeDay : dayKeys[idx + dir]})" aria-label="${dir < 0 ? '이전 날' : '다음 날'}" style="width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:${dis ? '#d0d0d0' : '#333'};cursor:${dis ? 'default' : 'pointer'};display:inline-flex;align-items:center;justify-content:center;">${chev(dir)}</button>`;
+            const btn = (dis, dir) => `<button type="button" ${dis ? 'disabled' : ''} onclick="window._ttShowDay(${dis ? activeDay : dayKeys[idx + dir]})" aria-label="${dir < 0 ? '이전 날' : '다음 날'}" style="width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:${dis ? '#D6D3CB' : '#333'};cursor:${dis ? 'default' : 'pointer'};display:inline-flex;align-items:center;justify-content:center;">${chev(dir)}</button>`;
             tabContainer.innerHTML = `${btn(idx <= 0, -1)}
-                <button type="button" id="tt-day-current" onclick="window._ttToggleDayList()" aria-haspopup="listbox" aria-expanded="false" style="height:40px;padding:0 10px;border:0;background:transparent;color:#1f1d1a;font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">${_ttDayLabel(activeDay, data.days[activeDay] || {}, data)}<span style="font-size:12px;font-weight:500;color:#888;">${cntOf(activeDay)}경기</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <button type="button" id="tt-day-current" onclick="window._ttToggleDayList()" aria-haspopup="listbox" aria-expanded="false" style="height:40px;padding:0 10px;border:0;background:transparent;color:#0E0E10;font-size:16px;font-weight:700;letter-spacing:-.01em;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">${_ttDayLabel(activeDay, data.days[activeDay] || {}, data)}<span style="font-size:12px;font-weight:500;color:#6B6862;">${cntOf(activeDay)}경기</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
                 ${btn(idx >= dayKeys.length - 1, 1)}
-                <div id="tt-day-list" role="listbox" hidden style="position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:5;background:#fff;border:1px solid #e5e5e5;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);min-width:230px;padding:4px;">
-                    ${dayKeys.map(d => `<button type="button" role="option" aria-selected="${d === activeDay}" onclick="window._ttShowDay(${d})" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:0;border-radius:8px;background:${d === activeDay ? '#F6E4DF' : 'transparent'};color:#333;font-size:13px;font-weight:${d === activeDay ? 700 : 500};cursor:pointer;text-align:left;">${_ttDayLabel(d, data.days[d] || {}, data)}<span style="font-size:11px;color:#888;">${cntOf(d)}경기</span></button>`).join('')}
+                <div id="tt-day-list" role="listbox" hidden style="position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:5;background:#fff;border:1px solid #E4E1DA;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);min-width:230px;padding:4px;">
+                    ${dayKeys.map(d => `<button type="button" role="option" aria-selected="${d === activeDay}" onclick="window._ttShowDay(${d})" style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:0;border-radius:8px;background:${d === activeDay ? '#F6E4DF' : 'transparent'};color:#4A4743;font-size:13px;font-weight:${d === activeDay ? 700 : 500};cursor:pointer;text-align:left;">${_ttDayLabel(d, data.days[d] || {}, data)}<span style="font-size:12px;color:#6B6862;">${cntOf(d)}경기</span></button>`).join('')}
                 </div>`;
         }
         window._ttToggleDayList = function () {
@@ -2252,7 +2279,7 @@ async function openTimetable(compId) {
             activeDay = dayNum;
             renderDayTabs();
             const dayData = data.days[dayNum];
-            if (!dayData) { document.getElementById('tt-content').innerHTML = '<p style="color:#999;text-align:center;padding:40px 0;">데이터 없음</p>'; return; }
+            if (!dayData) { document.getElementById('tt-content').innerHTML = '<p style="color:#6B6862;text-align:center;padding:40px 0;">데이터 없음</p>'; return; }
 
             // Determine if this is today's schedule
             let isTodayDay = false;
@@ -2281,7 +2308,7 @@ async function openTimetable(compId) {
             }
 
             // ── 타임테이블 뱃지 헬퍼: 부별/성별/라운드를 앞쪽 뱃지로 분해 ──
-            const _ttBadge = (txt, fg, bg) => txt ? `<span style="display:inline-block;font-size:10px;font-weight:700;color:${fg};background:${bg};padding:1px 6px;border-radius:8px;white-space:nowrap;line-height:1.6;">${txt}</span>` : '';
+            const _ttBadge = (txt, fg, bg) => txt ? `<span style="display:inline-block;font-size:12px;font-weight:700;color:${fg};background:${bg};padding:1px 6px;border-radius:8px;white-space:nowrap;line-height:1.6;">${txt}</span>` : '';
             // 부별/성별 분리: "실업(남)"→{div:'실업',gender:'남'}, "남고"→{고등부,남}, "남자 일반부"→{일반부,남}
             const _ttSplitCategory = (cat) => {
                 const s = (cat || '').trim();
@@ -2304,13 +2331,13 @@ async function openTimetable(compId) {
                 if (/준결승|^준/.test(r)) return { label: '준결승', fg: '#6B3FA0', bg: '#EEE6F7' };      // '준결승'이 /결승/ 에도 걸리므로 먼저
                 if (/결승/.test(r)) { const j = r.match(/(\d+)\s*조/); return { label: j ? `결승 ${j[1]}조` : '결승', fg: '#0E0E10', bg: '#E9E8E4' }; }
                 if (/예선/.test(r) || /^\d+-\d+\+\d+$/.test(r)) return { label: '예선', fg: '#1A5FB4', bg: '#E3ECF8' };
-                return { label: r, fg: '#555', bg: '#f0f0f0' };
+                return { label: r, fg: '#555', bg: '#F1EFEA' };
             };
             // 부(division)→색: admin.html divBadgeColor 와 동일 팔레트(앱 전체 색 일관)
             const _ttDivColor = (d) => {
                 const exact = {
                     '중등부':{fg:'#1565c0',bg:'#e3f2fd'}, '고등부':{fg:'#e65100',bg:'#fff3e0'},
-                    '대학부':{fg:'#6a1b9a',bg:'#f3e5f5'}, '일반부':{fg:'#2e7d32',bg:'#e8f5e9'},
+                    '대학부':{fg:'#6a1b9a',bg:'#f3e5f5'}, '일반부':{fg:'#2e7d32',bg:'#E3F1E8'},
                     '18세이하부':{fg:'#e65100',bg:'#fff3e0'},   // 전국체전(고등부 급) — 고등부와 같은 색 (2026-10-17)
                     '국제':{fg:'#00695c',bg:'#e0f7fa'},
                 };
@@ -2322,7 +2349,7 @@ async function openTimetable(compId) {
                 if (/중/.test(s))             return { fg:'#1565c0', bg:'#e3f2fd' };
                 if (/고/.test(s))             return { fg:'#e65100', bg:'#fff3e0' };
                 if (/대학|대$/.test(s))       return { fg:'#4a148c', bg:'#f3e5f5' };
-                if (/일반|실업/.test(s))      return { fg:'#1b5e20', bg:'#e8f5e9' };
+                if (/일반|실업/.test(s))      return { fg:'#1b5e20', bg:'#E3F1E8' };
                 if (/선수권/.test(s))         return { fg:'#5d4037', bg:'#efebe9' };
                 if (/마스터|master/i.test(s)) return { fg:'#37474f', bg:'#eceff1' };
                 if (/국제|inter/i.test(s))    return { fg:'#006064', bg:'#e0f7fa' };
@@ -2330,7 +2357,7 @@ async function openTimetable(compId) {
             };
             let html = '';
             const sections = [
-                { key: 'track', label: '트랙 경기', badgeCls: 'ico ico-track', badgeText: 'TRACK', color: '#6b6b6b', bg: '#f0f0f0', border: '#c0c0c0' },
+                { key: 'track', label: '트랙 경기', badgeCls: 'ico ico-track', badgeText: 'TRACK', color: '#6b6b6b', bg: '#F1EFEA', border: '#D6D3CB' },
                 { key: 'field', label: '필드 경기', badgeCls: 'ico ico-field', badgeText: 'FIELD', color: '#C24A2E', bg: '#F6E4DF', border: '#EFC9BF' }
             ];
 
@@ -2342,14 +2369,14 @@ async function openTimetable(compId) {
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid ${sec.bg};">
                         <span class="${sec.badgeCls}">${sec.badgeText}</span>
                         <span style="font-size:14px;font-weight:800;color:${sec.color};">${sec.label}</span>
-                        <span style="font-size:11px;color:#999;margin-left:auto;">${items.length}개</span>
+                        <span style="font-size:12px;color:#6B6862;margin-left:auto;">${items.length}개</span>
                     </div>
                     <div style="background:#fff;border:1px solid ${sec.border};border-radius:10px;overflow:hidden;">`;
 
                 items.forEach((item, idx) => {
-                    const borderBottom = idx < items.length - 1 ? 'border-bottom:1px solid #f5f5f5;' : '';
+                    const borderBottom = idx < items.length - 1 ? 'border-bottom:1px solid #F1EFEA;' : '';
                     const isHighlighted = closestEventId === ('tt-item-' + item.id);
-                    const nowBadge = isHighlighted ? '<span style="background:#C24A2E;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;">NOW</span>' : '';
+                    const nowBadge = isHighlighted ? '<span style="background:#C24A2E;color:#fff;font-size:12px;font-weight:700;padding:1px 6px;border-radius:8px;margin-left:4px;">NOW</span>' : '';
                     // Call Room badge: show only within callroom_time -10min ~ +5min (KST)
                     const crBadge = isCallRoomWindow(item.callroom_time, item.scheduled_date) ? '<span class="ico-callroom" style="margin-left:4px;">Call Room</span>' : '';
                     const hasLink = !!item.event_id;
@@ -2367,25 +2394,25 @@ async function openTimetable(compId) {
                     // 뒤쪽 가변 뱃지: 상태(명단/LIVE/결과보기) + 괄호(A,B) + 결과링크
                     const _roundFull = (item.round || '').trim();
                     const _bracketMatch = _roundFull.match(/\(([^)]+)\)/);
-                    const _resultTag = item.result_url ? `<span style="color:#fff;font-size:11px;font-weight:700;background:#2e7d32;padding:2px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window.open('${(item.result_url||'').replace(/'/g,"\\'")}','_blank')">결과</span>` : '';
-                    const _bracketTag = _bracketMatch ? `<span style="color:#B8432A;font-size:10px;font-weight:600;background:#F6E4DF;padding:1px 6px;border-radius:8px;white-space:nowrap;">(${_bracketMatch[1]})</span>` : '';
+                    const _resultTag = item.result_url ? `<span style="color:#fff;font-size:12px;font-weight:700;background:#2e7d32;padding:2px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window.open('${(item.result_url||'').replace(/'/g,"\\'")}','_blank')">결과</span>` : '';
+                    const _bracketTag = _bracketMatch ? `<span style="color:#A63E26;font-size:12px;font-weight:600;background:#F6E4DF;padding:1px 6px;border-radius:8px;white-space:nowrap;">(${_bracketMatch[1]})</span>` : '';
                     // Status badge based on round_status (so operators can see at a glance whether records are entered)
                     let _statusTag = '';
                     if (item.event_id && item.round_status) {
                         if (item.round_status === 'completed') {
                             // 결과보기 — 진한 녹색, 클릭 시 결과 패널 또는 결과지 PDF
-                            _statusTag = `<span style="color:#fff;font-size:11px;font-weight:700;background:#2e7d32;padding:2px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window._ttOpenResult(${item.event_id})" title="결과 보기">결과보기</span>`;
+                            _statusTag = `<span style="color:#fff;font-size:12px;font-weight:700;background:#2e7d32;padding:2px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window._ttOpenResult(${item.event_id})" title="결과 보기">결과보기</span>`;
                         } else if (item.round_status === 'in_progress') {
                             // 진행중 — 골드 LIVE
-                            _statusTag = `<span style="color:#B8432A;font-size:11px;font-weight:700;background:#F6E4DF;border:1px solid #EFC9BF;padding:1px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window._ttOpenResult(${item.event_id})" title="실시간 기록">LIVE</span>`;
+                            _statusTag = `<span style="color:#A63E26;font-size:12px;font-weight:700;background:#F6E4DF;border:1px solid #EFC9BF;padding:1px 6px;border-radius:8px;white-space:nowrap;cursor:pointer;" onclick="event.stopPropagation();window._ttOpenResult(${item.event_id})" title="실시간 기록">LIVE</span>`;
                         } else if (item.round_status === 'heats_generated' || (item.round_status === 'created' && item.lane_count > 0)) {
                             // 스타트 리스트 — 조·레인 확정 (초록 채움; 엔트리 점선과 구분). 국제대회는 상태가 created 여도 레인이 들어오면 스타트 리스트
-                            _statusTag = `<span style="color:#fff;font-size:11px;font-weight:700;background:#1b7f4d;border:1px solid #1b7f4d;padding:1px 7px;border-radius:8px;white-space:nowrap;">스타트 리스트</span>`;
+                            _statusTag = `<span style="color:#fff;font-size:12px;font-weight:700;background:#1b7f4d;border:1px solid #1b7f4d;padding:1px 7px;border-radius:8px;white-space:nowrap;">스타트 리스트</span>`;
                         }
                         // 'created' (대기) → no badge (시간표가 너무 복잡해지지 않도록)
                         // 조편성 전이지만 출전 명단은 있는 종목(국제대회) → 엔트리 (클릭하면 출전 선수 창)
                         if (!_statusTag && (item.round_status === 'created' || item.round_status === 'heats_generated') && item.entry_count > 0 && !(item.lane_count > 0)) {
-                            _statusTag = `<span style="color:#1a2a5e;font-size:11px;font-weight:600;background:#eef2f9;border:1px dashed #9fb0d8;padding:1px 6px;border-radius:8px;white-space:nowrap;">엔트리 ${item.entry_count}</span>`;
+                            _statusTag = `<span style="color:#1a2a5e;font-size:12px;font-weight:600;background:#eef2f9;border:1px dashed #9fb0d8;padding:1px 6px;border-radius:8px;white-space:nowrap;">엔트리 ${item.entry_count}</span>`;
                         }
                     }
                     // Click behavior: display mode → open result_url if exists, else do nothing
@@ -2401,7 +2428,7 @@ async function openTimetable(compId) {
                     html += `<div id="tt-item-${item.id}" class="tt-row" ${clickAction} style="background:${rowBg};border-left:3px solid ${rowBar};${borderBottom}${hasLink ? 'cursor:pointer;transition:background .1s;' : ''}" ${hasLink ? `onmouseover="this.style.background='${hoverBg}'" onmouseout="this.style.background='${rowBg}'"` : ''}>
                         <span class="tt-time">${item.time}</span>
                         <div class="tt-front">${_frontBadges}</div>
-                        <span class="tt-name">${item.event_name}${item.spotlight === 'KOR' ? ' <span title="한국 선수 출전" style="display:inline-block;vertical-align:-3px;">' + PaceIcons.svg('flagKR', { size: 20 }) + '</span>' : item.spotlight ? ` <span style="font-size:10px;font-weight:700;">${item.spotlight}</span>` : ''}${crBadge}</span>
+                        <span class="tt-name">${item.event_name}${item.spotlight === 'KOR' ? ' <span title="한국 선수 출전" style="display:inline-block;vertical-align:-3px;">' + PaceIcons.svg('flagKR', { size: 20 }) + '</span>' : item.spotlight ? ` <span style="font-size:12px;font-weight:700;">${item.spotlight}</span>` : ''}${crBadge}</span>
                         <div class="tt-tail">${nowBadge}${_statusTag}${_bracketTag}${_resultTag}</div>
                     </div>`;
                 });
@@ -2409,7 +2436,7 @@ async function openTimetable(compId) {
                 html += '</div></div>';
             }
 
-            document.getElementById('tt-content').innerHTML = html || '<p style="color:#999;text-align:center;padding:40px 0;">데이터 없음</p>';
+            document.getElementById('tt-content').innerHTML = html || '<p style="color:#6B6862;text-align:center;padding:40px 0;">데이터 없음</p>';
 
             // Auto-scroll to highlighted event
             if (closestEventId) {
@@ -2494,22 +2521,22 @@ async function openTimetable(compId) {
 function _ttCategoryBadge(cat) {
     if (!cat) return '';
     const c = cat.trim();
-    let bg = '#e0e0e0', color = '#333';
-    if (c.includes('남') && !c.includes('여')) { bg = '#f0f0f0'; color = '#6b6b6b'; }
+    let bg = '#E4E1DA', color = '#333';
+    if (c.includes('남') && !c.includes('여')) { bg = '#F1EFEA'; color = '#6b6b6b'; }
     else if (c.includes('여') && !c.includes('남')) { bg = '#F1E3EC'; color = '#8E2A6B'; }
     else if (c.includes('/') || c.includes('혼')) { bg = '#E0F0ED'; color = '#1F7A6D'; }
-    return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:${bg};color:${color};white-space:nowrap;">${c}</span>`;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;background:${bg};color:${color};white-space:nowrap;">${c}</span>`;
 }
 
 function _ttRoundBadge(round) {
     if (!round) return '';
     const r = round.trim();
-    let bg = '#f5f5f5', color = '#616161';
+    let bg = '#F1EFEA', color = '#616161';
     if (r.includes('결승') || r.toLowerCase().includes('final')) { bg = '#E9E8E4'; color = '#0E0E10'; }
     else if (r.includes('준결')) { bg = '#EEE6F7'; color = '#6B3FA0'; }
     else if (r.includes('예선')) { bg = '#E3ECF8'; color = '#1A5FB4'; }
     else if (r.match(/\d+종/)) { bg = '#F6E4DF'; color = '#B8432A'; }
-    return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:${bg};color:${color};white-space:nowrap;">${r}</span>`;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;background:${bg};color:${color};white-space:nowrap;">${r}</span>`;
 }
 
 async function openDocumentList() {
@@ -2553,10 +2580,10 @@ async function openDocumentList() {
                 ? 'background:#F6E4DF;color:#B8432A;border:1px solid #EFC9BF;'
                 : 'background:#F6E4DF;color:#B8432A;border:1px solid #EFC9BF;';
             const badgeLabel = isExcel ? 'EXCEL' : 'PDF';
-            return `<a href="${d.url}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;background:#fafafa;text-decoration:none;color:#333;font-size:13px;font-weight:600;transition:all 0.15s;border:1px solid #e8e8e8;" onmouseover="this.style.background='#F6E4DF';this.style.borderColor='#c4b070'" onmouseout="this.style.background='#fafafa';this.style.borderColor='#e8e8e8'">
+            return `<a href="${d.url}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;background:#FAF9F6;text-decoration:none;color:#4A4743;font-size:13px;font-weight:600;transition:all 0.15s;border:1px solid #E4E1DA;" onmouseover="this.style.background='#F6E4DF';this.style.borderColor='#c4b070'" onmouseout="this.style.background='#FAF9F6';this.style.borderColor='#E4E1DA'">
                 <span style="font-size:20px;line-height:1;">${icon}</span>
                 <span style="flex:1;">${d.label.replace(/^\s*/, '')}</span>
-                <span style="display:inline-block;padding:3px 10px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:0.5px;${badgeStyle}">${badgeLabel}</span>
+                <span style="display:inline-block;padding:3px 10px;border-radius:5px;font-size:12px;font-weight:800;letter-spacing:0.5px;${badgeStyle}">${badgeLabel}</span>
             </a>`;
         }).join('');
 
@@ -2586,17 +2613,17 @@ async function openDocumentList() {
                     const sl = ev.docs.find(d => d.type === 'start-list');
                     const rs = ev.docs.find(d => d.type === 'result-sheet');
                     const evId = rs ? rs.event_id : (sl ? sl.event_id : null);
-                    return `<div class="doc-event-row" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f5f5f5;font-size:13px;" data-event-name="${(ev.name || '').toLowerCase()}">
-                        <span style="flex:1;font-weight:600;color:#333;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ev.name}${roundStr ? ` <span style="font-weight:400;color:#999;font-size:11px;">${roundStr}</span>` : ''}</span>
+                    return `<div class="doc-event-row" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #F1EFEA;font-size:13px;" data-event-name="${(ev.name || '').toLowerCase()}">
+                        <span style="flex:1;font-weight:600;color:#4A4743;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ev.name}${roundStr ? ` <span style="font-weight:400;color:#6B6862;font-size:12px;">${roundStr}</span>` : ''}</span>
                         <div style="display:flex;gap:4px;flex-shrink:0;">
-                            ${sl ? `<a href="${sl.url}" target="_blank" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#f0f0f0;color:#6b6b6b;text-decoration:none;font-size:11px;font-weight:700;border:1px solid #c0c0c0;transition:all 0.15s;" onmouseover="this.style.background='#d8d8d8'" onmouseout="this.style.background='#f0f0f0'">출전</a>` : '<span style="display:inline-block;width:60px;"></span>'}
-                            ${rs ? `<a href="${rs.url}" target="_blank" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#F6E4DF;color:#B8432A;text-decoration:none;font-size:11px;font-weight:700;border:1px solid #EFC9BF;transition:all 0.15s;" onmouseover="this.style.background='#EFC9BF'" onmouseout="this.style.background='#F6E4DF'">결과</a>` : '<span style="display:inline-block;width:60px;"></span>'}
-                            ${evId ? `<button onclick="docDownloadResultPNG(${evId}, this)" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#F6E4DF;color:#B8432A;font-size:11px;font-weight:700;border:1px solid #EFC9BF;cursor:pointer;transition:all 0.15s;" onmouseover="this.style.background='#EFC9BF'" onmouseout="this.style.background='#F6E4DF'">PNG</button>` : ''}
+                            ${sl ? `<a href="${sl.url}" target="_blank" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#F1EFEA;color:#5F5C56;text-decoration:none;font-size:12px;font-weight:700;border:1px solid #D6D3CB;transition:all 0.15s;" onmouseover="this.style.background='#D6D3CB'" onmouseout="this.style.background='#F1EFEA'">출전</a>` : '<span style="display:inline-block;width:60px;"></span>'}
+                            ${rs ? `<a href="${rs.url}" target="_blank" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#F6E4DF;color:#A63E26;text-decoration:none;font-size:12px;font-weight:700;border:1px solid #EFC9BF;transition:all 0.15s;" onmouseover="this.style.background='#EFC9BF'" onmouseout="this.style.background='#F6E4DF'">결과</a>` : '<span style="display:inline-block;width:60px;"></span>'}
+                            ${evId ? `<button onclick="docDownloadResultPNG(${evId}, this)" style="display:inline-flex;align-items:center;gap:3px;padding:5px 12px;border-radius:6px;background:#F6E4DF;color:#A63E26;font-size:12px;font-weight:700;border:1px solid #EFC9BF;cursor:pointer;transition:all 0.15s;" onmouseover="this.style.background='#EFC9BF'" onmouseout="this.style.background='#F6E4DF'">PNG</button>` : ''}
                         </div>
                     </div>`;
                 }).join('');
                 catHtml += `<div class="doc-cat-group" style="margin-bottom:4px;">
-                    <div style="padding:5px 10px;font-size:11px;font-weight:700;color:#757575;background:#fafafa;border-bottom:1px solid #eee;letter-spacing:0.5px;">${catLabel}</div>
+                    <div style="padding:5px 10px;font-size:12px;font-weight:700;color:#6B6862;background:#FAF9F6;border-bottom:1px solid #E4E1DA;letter-spacing:0.5px;">${catLabel}</div>
                     ${rowsHtml}
                 </div>`;
             }
@@ -2609,7 +2636,7 @@ async function openDocumentList() {
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                     <span style="font-size:14px;">${genderEmoji[g] || ''}</span>
                     <span style="display:inline-block;padding:4px 14px;border-radius:99px;font-size:13px;font-weight:800;background:${gBg};color:${gColor};letter-spacing:1px;">${genderLabel[g] || g}</span>
-                    <span style="font-size:11px;color:#bbb;font-weight:500;">${eventKeys.length}개 종목</span>
+                    <span style="font-size:12px;color:#B8B4AB;font-weight:500;">${eventKeys.length}개 종목</span>
                 </div>
                 <div style="background:#fff;border:1px solid ${gBorder};border-radius:10px;overflow:hidden;">
                     ${catHtml}
@@ -2625,32 +2652,32 @@ async function openDocumentList() {
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                     <div>
                         <h3 style="font-size:18px;font-weight:800;margin:0;color:#B8432A;">기록지 / 문서</h3>
-                        <p style="font-size:11px;color:#c4b070;margin:3px 0 0;font-weight:500;">총 ${totalDocs}개 문서</p>
+                        <p style="font-size:12px;color:#c4b070;margin:3px 0 0;font-weight:500;">총 ${totalDocs}개 문서</p>
                     </div>
                     ${prCloseBtn("this.closest('#doc-list-overlay').remove()")}
                 </div>
             </div>
-            <div style="padding:10px 22px;border-bottom:1px solid #f0f0f0;flex-shrink:0;background:#fafafa;">
+            <div style="padding:10px 22px;border-bottom:1px solid #F1EFEA;flex-shrink:0;background:#FAF9F6;">
                 <div style="position:relative;">
-                    <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;opacity:0.4;color:#999;">검색</span>
-                    <input type="text" id="${filterId}" placeholder="종목명으로 검색..." style="width:100%;padding:9px 12px 9px 32px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;outline:none;transition:border 0.2s;box-sizing:border-box;background:#fff;" onfocus="this.style.borderColor='#C24A2E';this.style.boxShadow='0 0 0 3px rgba(194,74,46,0.1)'" onblur="this.style.borderColor='#e0e0e0';this.style.boxShadow='none'">
+                    <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;opacity:0.4;color:#6B6862;">검색</span>
+                    <input type="text" id="${filterId}" placeholder="종목명으로 검색..." style="width:100%;padding:9px 12px 9px 32px;border:1.5px solid #E4E1DA;border-radius:8px;font-size:13px;outline:none;transition:border 0.2s;box-sizing:border-box;background:#fff;" onfocus="this.style.borderColor='#C24A2E';this.style.boxShadow='0 0 0 3px rgba(194,74,46,0.1)'" onblur="this.style.borderColor='#E4E1DA';this.style.boxShadow='none'">
                 </div>
             </div>
             <div style="overflow-y:auto;padding:16px 22px 22px;flex:1;">
                 <div style="margin-bottom:16px;">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #F6E4DF;">
-                        <span class="ico ico-track" style="font-size:11px;">DATA</span>
+                        <span class="ico ico-track" style="font-size:12px;">DATA</span>
                         <span style="font-size:14px;font-weight:800;color:#B8432A;">종합 문서</span>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;">
                         ${generalHtml}
                     </div>
                 </div>
-                <div style="margin-top:8px;padding-top:8px;border-top:2px solid #eee;">
+                <div style="margin-top:8px;padding-top:8px;border-top:2px solid #E4E1DA;">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                        <span class="ico ico-field" style="font-size:11px;">DOC</span>
-                        <span style="font-size:14px;font-weight:800;color:#333;">종목별 문서</span>
-                        <span style="font-size:11px;color:#999;margin-left:4px;">출전명단 & 경기결과</span>
+                        <span class="ico ico-field" style="font-size:12px;">DOC</span>
+                        <span style="font-size:14px;font-weight:800;color:#4A4743;">종목별 문서</span>
+                        <span style="font-size:12px;color:#6B6862;margin-left:4px;">출전명단 & 경기결과</span>
                     </div>
                 </div>
                 <div id="doc-event-sections">
@@ -2835,19 +2862,19 @@ function _showDroppedModal(dropped) {
     };
     const when = t => { try { return new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e) { return ''; } };
     const rows = dropped.map(d => `<div style="border:1px solid #f0d4d4;border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fff;">
-        <div style="font-weight:700;color:#333;font-size:14px;">${esc(valueOf(d.body))}</div>
-        <div style="font-size:12px;color:#888;margin-top:3px;">입력 ${esc(when(d.offline_input_at))}${d.body && d.body.event_entry_id ? ` · 선수 항목 #${esc(d.body.event_entry_id)}` : ''}</div>
-        <div style="font-size:12px;color:#c62828;margin-top:3px;">사유: ${esc(d.error || ('서버 응답 ' + d.status))}</div></div>`).join('');
+        <div style="font-weight:700;color:#4A4743;font-size:14px;">${esc(valueOf(d.body))}</div>
+        <div style="font-size:12px;color:#6B6862;margin-top:3px;">입력 ${esc(when(d.offline_input_at))}${d.body && d.body.event_entry_id ? ` · 선수 항목 #${esc(d.body.event_entry_id)}` : ''}</div>
+        <div style="font-size:12px;color:#B4232C;margin-top:3px;">사유: ${esc(d.error || ('서버 응답 ' + d.status))}</div></div>`).join('');
     const overlay = document.createElement('div');
     overlay.id = 'pr-dropped-modal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
     overlay.innerHTML = `<div style="background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3);">
-        <div style="padding:18px 20px;background:#fdecea;border-bottom:1px solid #f5c6c0;">
-            <div style="font-size:18px;font-weight:700;color:#b71c1c;">반영되지 않은 입력 ${dropped.length}건</div>
-            <div style="font-size:13px;color:#7f1d1d;margin-top:6px;line-height:1.5;">연결이 끊긴 동안 입력한 아래 값은 서버가 받아들이지 않아 <b>저장되지 않았습니다.</b> 화면의 값을 확인하고 필요하면 다시 입력하세요.</div>
+        <div style="padding:18px 20px;background:#F9E3E5;border-bottom:1px solid #f5c6c0;">
+            <div style="font-size:18px;font-weight:700;color:#B4232C;">반영되지 않은 입력 ${dropped.length}건</div>
+            <div style="font-size:13px;color:#B4232C;margin-top:6px;line-height:1.5;">연결이 끊긴 동안 입력한 아래 값은 서버가 받아들이지 않아 <b>저장되지 않았습니다.</b> 화면의 값을 확인하고 필요하면 다시 입력하세요.</div>
         </div>
-        <div style="padding:14px 20px;overflow-y:auto;flex:1;background:#fafafa;">${rows}</div>
-        <div style="padding:14px 20px;border-top:1px solid #eee;text-align:right;"><button type="button" id="pr-dropped-modal-close" style="padding:10px 24px;background:#2d9d78;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;">확인</button></div>
+        <div style="padding:14px 20px;overflow-y:auto;flex:1;background:#FAF9F6;">${rows}</div>
+        <div style="padding:14px 20px;border-top:1px solid #E4E1DA;text-align:right;"><button type="button" id="pr-dropped-modal-close" style="padding:10px 24px;background:#2d9d78;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;">확인</button></div>
     </div>`;
     document.body.appendChild(overlay);
     document.getElementById('pr-dropped-modal-close').addEventListener('click', () => overlay.remove());
@@ -2881,19 +2908,19 @@ function _showConflictModal(conflicts) {
     };
 
     const items = conflicts.map((c, i) => `
-        <div style="border:1px solid #e5e5e5; border-radius:8px; padding:12px; margin-bottom:10px; background:#fff;">
-            <div style="font-weight:600; color:#c62828; margin-bottom:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 항목 ${i+1}</div>
-            <div style="font-size:13px; color:#555; margin-bottom:4px;"><b>경로:</b> ${c.url || '-'}</div>
-            <div style="font-size:13px; color:#888; margin-bottom:4px;"><b>오프라인 입력값 (거부됨):</b> ${formatValue(c.rejected_offline_value)}</div>
-            <div style="font-size:13px; color:#2e7d32;"><b>운영진 기록 (유지됨):</b> ${formatValue(c.server_value)}</div>
+        <div style="border:1px solid #E4E1DA; border-radius:8px; padding:12px; margin-bottom:10px; background:#fff;">
+            <div style="font-weight:600; color:#B4232C; margin-bottom:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 항목 ${i+1}</div>
+            <div style="font-size:13px; color:#5F5C56; margin-bottom:4px;"><b>경로:</b> ${c.url || '-'}</div>
+            <div style="font-size:13px; color:#6B6862; margin-bottom:4px;"><b>오프라인 입력값 (거부됨):</b> ${formatValue(c.rejected_offline_value)}</div>
+            <div style="font-size:13px; color:#17723F;"><b>운영진 기록 (유지됨):</b> ${formatValue(c.server_value)}</div>
         </div>
     `).join('');
 
     overlay.innerHTML = `
         <div style="background:#fff; border-radius:12px; max-width:560px; width:100%; max-height:80vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
-            <div style="padding:18px 20px; background:#fff3cd; border-bottom:1px solid #ffe082;">
-                <div style="font-size:18px; font-weight:700; color:#856404;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 오프라인 동기화 — 충돌 알림</div>
-                <div style="font-size:13px; color:#856404; margin-top:6px; line-height:1.5;">
+            <div style="padding:18px 20px; background:#FEF6DC; border-bottom:1px solid #EBD896;">
+                <div style="font-size:18px; font-weight:700; color:#8A5A00;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 오프라인 동기화 — 충돌 알림</div>
+                <div style="font-size:13px; color:#8A5A00; margin-top:6px; line-height:1.5;">
                     아래 ${conflicts.length}건의 오프라인 입력값은 <b>운영진이 그 사이에 입력한 기록</b>이 우선되어 <b>적용되지 않았습니다.</b><br>
                     필요시 운영진 기록을 확인하고 수동으로 다시 입력해주세요.
                 </div>
@@ -2901,7 +2928,7 @@ function _showConflictModal(conflicts) {
             <div style="padding:14px 20px; overflow-y:auto; flex:1;">
                 ${items}
             </div>
-            <div style="padding:14px 20px; border-top:1px solid #eee; text-align:right; background:#fafafa;">
+            <div style="padding:14px 20px; border-top:1px solid #E4E1DA; text-align:right; background:#FAF9F6;">
                 <button type="button" id="pr-conflict-modal-close" style="padding:10px 24px; background:#2d9d78; color:#fff; border:none; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer;">확인</button>
             </div>
         </div>
@@ -2960,9 +2987,9 @@ function _showConflictModal(conflicts) {
             .pr-app-banner img { width: 40px; height: 40px; border-radius: 10px; flex: 0 0 auto; }
             .pr-app-banner .t { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
             .pr-app-banner .t b { display: block; font-size: 13px; color: #0E0E10; letter-spacing: -0.01em; }
-            .pr-app-banner .t span { display: block; font-size: 11px; color: #7a746e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .pr-app-banner .t span { display: block; font-size: 12px; color: #6B6862; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .pr-app-banner .get { flex: 0 0 auto; background: #C24A2E; color: #fff; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 999px; text-decoration: none; letter-spacing: .02em; }
-            .pr-app-banner .x { flex: 0 0 auto; width: 30px; height: 30px; border: none; background: none; color: #9a938d; font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
+            .pr-app-banner .x { flex: 0 0 auto; width: 30px; height: 30px; border: none; background: none; color: #6B6862; font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
             body.pr-app-banner-on { padding-bottom: 64px; }
             body.pr-app-banner-on .events-scroll { padding-bottom: 72px; }
         `;
@@ -3118,13 +3145,13 @@ function uiAlert(message, opts) {
         const box = document.createElement('div');
         box.style.cssText = 'background:#fff;border-radius:12px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden;';
         const body = document.createElement('div');
-        body.style.cssText = `padding:22px 22px 16px;font-size:15px;line-height:1.6;color:#222;white-space:pre-wrap;word-break:keep-all;border-top:4px solid ${isErr ? '#c0392b' : '#2d9d78'};`;
+        body.style.cssText = `padding:22px 22px 16px;font-size:16px;line-height:1.6;color:#0E0E10;white-space:pre-wrap;word-break:keep-all;border-top:3px solid ${isErr ? '#B4232C' : '#0E0E10'};`;   // 색은 의미에만: 오류 = 크림슨, 그 밖은 트랙 블랙
         body.textContent = text;
         const foot = document.createElement('div');
         foot.style.cssText = 'padding:0 16px 16px;display:flex;justify-content:flex-end;';
         const ok = document.createElement('button');
         ok.type = 'button'; ok.textContent = '확인';
-        ok.style.cssText = 'padding:10px 28px;background:#2d9d78;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;';
+        ok.style.cssText = 'padding:10px 28px;background:#C24A2E;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;';   // 주 버튼 = 타탄 (초록 채움은 쓰지 않는다 — DESIGN_SYSTEM §5)
         foot.appendChild(ok); box.appendChild(body); box.appendChild(foot); ov.appendChild(box);
         const close = () => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(); };
         const onKey = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
@@ -3154,20 +3181,20 @@ function _uiDialog(kind, message, opts) {
         const box = document.createElement('div');
         box.style.cssText = 'background:#fff;border-radius:12px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);overflow:hidden;';
         const body = document.createElement('div');
-        body.style.cssText = `padding:22px 22px 14px;font-size:15px;line-height:1.6;color:#222;white-space:pre-wrap;word-break:keep-all;border-top:4px solid ${danger ? '#B4232C' : '#C24A2E'};`;
+        body.style.cssText = `padding:22px 22px 14px;font-size:16px;line-height:1.6;color:#0E0E10;white-space:pre-wrap;word-break:keep-all;border-top:3px solid ${danger ? '#B4232C' : '#0E0E10'};`;
         body.textContent = text;
         box.appendChild(body);
         let input = null;
         if (kind === 'prompt') {
             input = document.createElement('input');
             input.type = opts.inputType || (/키를 입력|비밀번호|암호/.test(text) ? 'password' : 'text');      // 키·비밀번호는 화면에 드러나지 않게 input.value = opts.defaultValue == null ? '' : String(opts.defaultValue);
-            input.style.cssText = 'display:block;width:calc(100% - 44px);margin:0 22px 14px;padding:10px 12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;';
+            input.style.cssText = 'display:block;width:calc(100% - 44px);margin:0 22px 14px;padding:10px 12px;font-size:16px;border:1px solid #D6D3CB;border-radius:8px;box-sizing:border-box;';
             box.appendChild(input);
         }
         const foot = document.createElement('div');
         foot.style.cssText = 'padding:0 16px 16px;display:flex;justify-content:flex-end;gap:8px;';
         const mk = (label, primary) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-            b.style.cssText = `padding:10px 22px;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;` + (primary ? `background:${danger ? '#c0392b' : '#2d9d78'};color:#fff;border:none;` : 'background:#fff;color:#444;border:1px solid #ccc;'); return b; };
+            b.style.cssText = `padding:10px 22px;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;` + (primary ? `background:${danger ? '#B4232C' : '#C24A2E'};color:#fff;border:none;` : 'background:#fff;color:#4A4743;border:1px solid #D6D3CB;'); return b; };
         const cancel = mk(opts.cancelText || '취소', false), ok = mk(opts.okText || '확인', true);
         foot.appendChild(cancel); foot.appendChild(ok); box.appendChild(foot); ov.appendChild(box);
         const done = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };

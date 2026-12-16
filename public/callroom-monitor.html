@@ -14,10 +14,10 @@
     <link rel="stylesheet" href="/lib/responsive.css?v=1">
     <style>
         :root {
-            --green: #C24A2E; --red: #E53935; --orange: #FB8C00;
-            --blue: #6b6b6b; --gray: #6B7280; --bg: #F8F9FA;
-            --white: #fff; --text: #1F2937; --text-muted: #9CA3AF;
-            --border: #E5E7EB; --radius: 10px;
+            --green: #C24A2E; --red: #B4232C; --orange: #e5a100;
+            --blue: #5F5C56; --gray: #5F5C56; --bg: #FAF9F6;
+            --white: #fff; --text: #0E0E10; --text-muted: #6B6862;   /* 2026-12-17: 팔레트 값 — 예전 보조 글자(#9CA3AF)는 흰 바탕에서 2.5:1 */
+            --border: #E4E1DA; --radius: 10px;
         }
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
         body {
@@ -51,7 +51,7 @@
         .m-header h1 .scope { color:var(--green); }
         .m-header .m-page-label {
             font-family: -apple-system,'Malgun Gothic',sans-serif;
-            font-size:11px; color:var(--text-muted); font-weight:600;
+            font-size:12px; color:var(--text-muted); font-weight:600;
             letter-spacing:0.3px;
         }
         .m-header-btns { display:flex; gap:6px; flex-shrink:0; }
@@ -92,11 +92,11 @@
         }
         .m-summary-item { flex:1; text-align:center; }
         .m-summary-item .num { font-size:18px; font-weight:700; display:block; }
-        .m-summary-item .lbl { color:var(--text-muted); font-size:10px; }
+        .m-summary-item .lbl { color:var(--text-muted); font-size:12px; }
 
         /* Refresh indicator */
         .m-refresh-bar {
-            text-align:center; font-size:10px; color:var(--text-muted);
+            text-align:center; font-size:12px; color:var(--text-muted);
             padding:4px; background:var(--white); border-bottom:1px solid var(--border);
         }
 
@@ -108,7 +108,7 @@
         }
         .m-section-header .m-section-icon { font-size:14px; }
         .m-section-header .m-section-count {
-            font-weight:400; font-size:11px; color:var(--text-muted);
+            font-weight:400; font-size:12px; color:var(--text-muted);
         }
         .m-section-line {
             flex:1; height:1px; background:var(--border);
@@ -140,9 +140,9 @@
             padding:12px 14px; display:flex; align-items:center; justify-content:space-between;
             cursor:pointer; -webkit-user-select:none; user-select:none;
         }
-        .m-event-header:active { background:#f0f0f0; }
+        .m-event-header:active { background:#F1EFEA; }
         .m-event-name { font-weight:700; font-size:14px; }
-        .m-event-round { font-size:11px; color:var(--text-muted); margin-left:6px; }
+        .m-event-round { font-size:12px; color:var(--text-muted); margin-left:6px; }
         .m-event-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
         .m-event-count { font-size:13px; font-weight:700; }
         .m-event-count .done { color:var(--green); }
@@ -151,13 +151,13 @@
 
         /* Status badge */
         .m-status-badge {
-            font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px;
+            font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px;
             white-space:nowrap;
         }
-        .m-status-callroom-done { background:#F6E4DF; color:#B8432A; }
-        .m-status-progress { background:#e8e8e8; color:#555555; }
-        .m-status-waiting { background:#f3f4f6; color:#6b7280; }
-        .m-status-race-done { background:#e5e7eb; color:#4b5563; }
+        .m-status-callroom-done { background:#F6E4DF; color:#A63E26; }
+        .m-status-progress { background:#E4E1DA; color:#5F5C56; }
+        .m-status-waiting { background:#F1EFEA; color:#5F5C56; }
+        .m-status-race-done { background:#E4E1DA; color:#4A4743; }
 
         /* Progress bar */
         .m-progress { height:4px; background:var(--border); border-radius:2px; margin:0 14px 8px; }
@@ -178,7 +178,7 @@
         .m-athlete-row:last-child { border-bottom:none; }
         .m-athlete-bib { width:40px; font-weight:700; text-align:center; }
         .m-athlete-name { flex:1; }
-        .m-athlete-team { color:var(--text-muted); font-size:11px; margin-left:6px; }
+        .m-athlete-team { color:var(--text-muted); font-size:12px; margin-left:6px; }
         .m-athlete-status { width:24px; text-align:center; font-size:16px; }
 
         /* Competition tabs — card-style */
@@ -219,7 +219,7 @@
 <body>
     <div class="m-header">
         <div class="m-header-left">
-            <a class="m-back-btn" id="back-link" href="/callroom.html" title="뒤로가기">&#8592;</a>
+            <a class="m-back-btn" id="back-link" href="/callroom.html" title="뒤로가기" aria-label="뒤로가기"><svg class="ui-icon" width="18" height="18" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 12L18 24l12 12"/></svg></a>
             <div>
                 <h1>PACE RISE <span class="colon">:</span> <span class="scope">Node</span></h1>
                 <div class="m-page-label">소집 현황 모니터</div>
@@ -364,10 +364,11 @@
         race_done: '경기 완료'
     };
     const STATUS_ICON = {
-        callroom_done: '&#10003;',
-        progress: '&#9679;',
-        waiting: '&#9711;',
-        race_done: '&#127937;'
+        // 글자 기호·이모지 대신 선 아이콘과 CSS 점 (DESIGN_SYSTEM §2)
+        callroom_done: '<svg class="ui-icon" width="14" height="14" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 25l9 9 19-20"/></svg>',
+        progress: '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#C24A2E;"></span>',
+        waiting: '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1.5px solid #C4C0B7;box-sizing:border-box;"></span>',
+        race_done: '<svg class="ui-icon" width="14" height="14" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 42V7M12 9h24l-6 8 6 8H12"/></svg>'
     };
     const STATUS_BADGE_CLASS = {
         callroom_done: 'm-status-callroom-done',

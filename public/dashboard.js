@@ -143,7 +143,7 @@ function _eventGroupOf(name, category) {
     return '기타';
 }
 // 종목군 색 [연한 바탕, 진한 글씨] — 칩에서 묶음 라벨 대신 색으로 구분
-const _GROUP_TINT = { '단거리': ['#e3f2fd', '#1565c0'], '중장거리': ['#e8f5e9', '#1b5e20'], '허들·장애물': ['#fff3e0', '#e65100'], '경보·도로': ['#e0f7fa', '#006064'], '도약': ['#f3e5f5', '#6a1b9a'], '투척': ['#F6E4DF', '#B8432A'], '혼성': ['#fce4ec', '#ad1457'], '계주': ['#ede7f6', '#4527a0'], '기타': ['#f5f5f5', '#555'] };
+const _GROUP_TINT = { '단거리': ['#e3f2fd', '#1565c0'], '중장거리': ['#E3F1E8', '#1b5e20'], '허들·장애물': ['#fff3e0', '#e65100'], '경보·도로': ['#e0f7fa', '#006064'], '도약': ['#f3e5f5', '#6a1b9a'], '투척': ['#F6E4DF', '#B8432A'], '혼성': ['#F9E3E5', '#ad1457'], '계주': ['#ede7f6', '#4527a0'], '기타': ['#F1EFEA', '#555'] };
 const _EVENT_GROUP_ORDER = ['단거리', '중장거리', '허들·장애물', '경보·도로', '도약', '투척', '혼성', '계주', '기타'];
 async function openTeamRoster(keep) {
     let overlay = document.getElementById('roster-modal-overlay');
@@ -162,13 +162,13 @@ async function openTeamRoster(keep) {
     const scrollTop = keep ? (document.getElementById('roster-modal-body') || {}).scrollTop : 0;
     overlay.innerHTML = `<div style="background:#fff;${box}display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,0.25);overflow:hidden;">
         ${mobile ? '<div style="width:40px;height:4px;border-radius:2px;background:#d9d4ca;margin:8px auto 0;flex-shrink:0;"></div>' : ''}
-        <div style="display:flex;align-items:center;gap:10px;padding:${mobile ? '10px 16px 8px' : '14px 18px'};border-bottom:1px solid #eee;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:10px;padding:${mobile ? '10px 16px 8px' : '14px 18px'};border-bottom:1px solid #E4E1DA;flex-shrink:0;">
             ${code === 'KOR' ? PaceIcons.svg('flagKR', { size: 30 }) : ''}
             <div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:16px;color:#1a2a5e;line-height:1.2;" id="team-roster-title">${teamL}</div>
                  <div style="font-size:12px;color:#B8432A;margin-top:3px;" id="team-roster-sub">불러오는 중…</div></div>
 ${prCloseBtn('closeRosterModal()')}
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;border-bottom:1px solid #eee;flex-shrink:0;background:#fbfaf6;"><div id="team-roster-tools"></div><button type="button" class="fav-modal-btn" id="team-roster-fav" style="margin:0;" title="우리 선수 종목의 소집·결과 알림" onclick="event.stopPropagation(); toggleSpotFavorites(this)"></button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;border-bottom:1px solid #E4E1DA;flex-shrink:0;background:#fbfaf6;"><div id="team-roster-tools"></div><button type="button" class="fav-modal-btn" id="team-roster-fav" style="margin:0;" title="우리 선수 종목의 소집·결과 알림" onclick="event.stopPropagation(); toggleSpotFavorites(this)"></button></div>
         <div id="team-roster-chips" style="flex-shrink:0;"></div>
         <div id="roster-modal-body" style="flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 0 env(safe-area-inset-bottom,0);-webkit-overflow-scrolling:touch;">${uiStateHtml('loading', { title: '선수단 명단을 불러오는 중…' })}</div></div>`;
     if (!keep && window.pushModalState) pushModalState(() => closeRosterModal());
@@ -200,28 +200,28 @@ ${prCloseBtn('closeRosterModal()')}
             const imp = _recTagHtml(r.tag || (r.pb_improved ? 'PB' : r.sb_improved ? 'SB' : null));
             const val = r.time_seconds != null ? formatTime(r.time_seconds) : r.distance_meters != null ? Number(r.distance_meters).toFixed(2) : '';
             if (!val) return '';
-            const wind = r.time_seconds != null && r.wind != null ? ` <span style="color:#888;">(${r.wind > 0 ? '+' : ''}${Number(r.wind).toFixed(1)})</span>` : '';
+            const wind = r.time_seconds != null && r.wind != null ? ` <span style="color:#6B6862;">(${r.wind > 0 ? '+' : ''}${Number(r.wind).toFixed(1)})</span>` : '';
             // 두 줄: 위 순위·기록(·경신), 아래 작게 PB · SB — 경기가 끝나도 PB/SB 는 남긴다
             const pbsbLine = [ev.personal_best ? 'PB ' + ev.personal_best : '', ev.season_best ? 'SB ' + ev.season_best : ''].filter(Boolean).map(esc).join(' · ');
-            return `<span style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px;"><span>${place}<b>${val}</b>${wind}${imp}</span>${pbsbLine ? `<span style="font-size:10px;color:#999;">${pbsbLine}</span>` : ''}</span>`;
+            return `<span style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:2px;"><span>${place}<b>${val}</b>${wind}${imp}</span>${pbsbLine ? `<span style="font-size:12px;color:#6B6862;">${pbsbLine}</span>` : ''}</span>`;
         };
         const pbsb = ev => [ev.personal_best ? 'PB ' + ev.personal_best : '', ev.season_best ? 'SB ' + ev.season_best : ''].filter(Boolean).map(esc).join('<br>');   // 폰에서 종목명 자리를 남기려고 PB·SB 를 위아래로
         // 예선·준결승이 끝나면 진출/탈락 칩을 기록 옆에 (결승은 순위 배지가 이미 있음)
         const advChip = ev => { if (ev.round_type === 'final' || !ev.result || ev.result.status_code) return ''; const nextKo = ev.round_type === 'preliminary' && allEvents.some(e => e.name === ev.event_name && e.gender === ev.gender && e.round_type === 'semifinal') ? '준결승' : '결승'; if (ev.result.qual) return `<span class="spot-chip q">${nextKo} 진출</span>`; return ev.round_status === 'completed' ? `<span class="spot-chip out">${ev.round_type === 'semifinal' ? '준결승' : '예선'} 탈락</span>` : ''; };
-        const stOf = ev => ev.round_status === 'completed' ? ((mark(ev) || '<span style="color:#888;">결과</span>') + advChip(ev)) : ev.round_status === 'in_progress' ? ('<span style="color:#16a34a;font-weight:800;">LIVE</span>' + advChip(ev)) : '';
+        const stOf = ev => ev.round_status === 'completed' ? ((mark(ev) || '<span style="color:#6B6862;">결과</span>') + advChip(ev)) : ev.round_status === 'in_progress' ? ('<span style="color:#17723F;font-weight:800;">LIVE</span>' + advChip(ev)) : '';
         const evLine = (ev, showName) => {
             const done = ev.round_status === 'completed', live = ev.round_status === 'in_progress';
             const phone = window.innerWidth < 640;
             const right = stOf(ev) || pbsb(ev).replace('<br>', ' · ');
-            const label = showName ? esc(showName) : `${ev.relay ? '<span style="font-size:10px;color:#7c3aed;margin-right:3px;">계주</span>' : ''}<span style="color:#888;font-weight:500;">${genderL[ev.gender] || ''}</span> ${esc(ev.event_name)} <span style="color:#888;font-weight:500;">${roundL[ev.round_type] || ''}</span>`;
+            const label = showName ? esc(showName) : `${ev.relay ? '<span style="font-size:12px;color:#6B3FA0;margin-right:3px;">계주</span>' : ''}<span style="color:#6B6862;font-weight:500;">${genderL[ev.gender] || ''}</span> ${esc(ev.event_name)} <span style="color:#6B6862;font-weight:500;">${roundL[ev.round_type] || ''}</span>`;
             // 폰: 첫 줄 시각·종목, 둘째 줄 결과 또는 PB · SB (오른쪽 칸에 넣으면 잘린다)
             if (phone) return `<div onclick="openEventDetail(${ev.event_id})" style="padding:7px 0;min-height:36px;cursor:pointer;${done ? 'opacity:.75;' : ''}">
-                <div style="display:flex;align-items:center;gap:8px;"><span style="flex:none;font-family:var(--font-mono);font-size:11px;color:${live ? '#16a34a' : done ? '#999' : '#1a2a5e'};min-width:92px;">${esc(when(ev))}</span><span style="flex:1;min-width:0;font-size:12px;font-weight:600;">${label}</span></div>
-                ${right ? `<div style="padding-left:100px;font-family:var(--font-mono);font-size:11px;color:#555;margin-top:2px;">${right}</div>` : ''}</div>`;
+                <div style="display:flex;align-items:center;gap:8px;"><span style="flex:none;font-family:var(--font-mono);font-size:12px;color:${live ? '#16a34a' : done ? '#999' : '#1a2a5e'};min-width:92px;">${esc(when(ev))}</span><span style="flex:1;min-width:0;font-size:12px;font-weight:600;">${label}</span></div>
+                ${right ? `<div style="padding-left:100px;font-family:var(--font-mono);font-size:12px;color:#5F5C56;margin-top:2px;">${right}</div>` : ''}</div>`;
             return `<div onclick="openEventDetail(${ev.event_id})" style="display:flex;align-items:center;gap:8px;padding:7px 0;min-height:36px;cursor:pointer;${done ? 'opacity:.75;' : ''}">
-                <span style="flex:none;font-family:var(--font-mono);font-size:11px;color:${live ? '#16a34a' : done ? '#999' : '#1a2a5e'};min-width:92px;">${esc(when(ev))}</span>
+                <span style="flex:none;font-family:var(--font-mono);font-size:12px;color:${live ? '#16a34a' : done ? '#999' : '#1a2a5e'};min-width:92px;">${esc(when(ev))}</span>
                 <span style="flex:1;min-width:0;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label}</span>
-                <span style="flex:none;font-family:var(--font-mono);font-size:11px;color:#555;white-space:nowrap;text-align:right;line-height:1.25;">${stOf(ev) || pbsb(ev)}</span></div>`;
+                <span style="flex:none;font-family:var(--font-mono);font-size:12px;color:#5F5C56;white-space:nowrap;text-align:right;line-height:1.25;">${stOf(ev) || pbsb(ev)}</span></div>`;
         };
         const compNm = (document.querySelector('.comp-info-name') || {}).textContent || '';
         const qPrefix = /아시안게임/.test(compNm) ? '아시안게임 육상 ' : '육상 ';   // 네이버 검색어: '아시안게임 육상 이름' (동명이인·타 종목 선수와 구분)
@@ -232,7 +232,7 @@ ${prCloseBtn('closeRosterModal()')}
         const nameLine = a => a.is_team
             ? `<div style="font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${esc(dispName(a))}</span></div>`
             : `<a class="roster-name-link" href="${naverUrl(a)}" target="_blank" rel="noopener" title="네이버에서 선수 프로필 보기" onclick="event.stopPropagation()"><span class="naver-link">N</span><span class="nm">${esc(_dispName(a).main)}</span>${_dispName(a).alt ? `<span class="alt">${esc(_dispName(a).alt)}</span>` : ''}${a.birth_year ? `<span class="alt">${a.birth_year}</span>` : ''}${PaceIcons.svg('external', { size: 13, cls: 'ext' })}</a>`;
-        const membersLine = a => a.members && a.members.length ? `<div style="font-size:11px;color:#666;margin-top:1px;">${a.members.map(m => esc(m.name)).join(' · ')}</div>` : '';
+        const membersLine = a => a.members && a.members.length ? `<div style="font-size:12px;color:#5F5C56;margin-top:1px;">${a.members.map(m => esc(m.name)).join(' · ')}</div>` : '';
         const athletes = data.athletes || [];
         const teams = (data.teams || []).map(t => ({ ...t, members: (t.events[0] && t.events[0].members) || [] }));
         const evCount = new Set(athletes.flatMap(a => a.events.filter(e => !e.relay).map(e => e.event_name + '|' + e.gender))).size;
@@ -245,10 +245,10 @@ ${prCloseBtn('closeRosterModal()')}
             chipsEl.innerHTML = '';
             const sorted = _rosterSortNext(athletes), teamsSorted = _rosterSortNext(teams);
             document.getElementById('team-roster-sub').textContent = `${evCount}종목${teams.length ? ` · 계주 ${teams.length}팀` : ''}${ended ? ' · 대회 종료' : ''}`;
-            const row = a => `<div style="padding:10px 16px 6px;border-top:1px solid #f1f1f1;">${nameLine(a)}${membersLine(a)}
-                <div style="margin-top:3px;">${a.events.map(ev => evLine(ev)).join('') || '<div style="font-size:11px;color:#999;">출전 종목 없음</div>'}</div></div>`;
+            const row = a => `<div style="padding:10px 16px 6px;border-top:1px solid #F1EFEA;">${nameLine(a)}${membersLine(a)}
+                <div style="margin-top:3px;">${a.events.map(ev => evLine(ev)).join('') || '<div style="font-size:12px;color:#6B6862;">출전 종목 없음</div>'}</div></div>`;
             body.innerHTML = sorted.length
-                ? `${sorted.map(row).join('')}${teamsSorted.length ? `<div style="padding:10px 16px 2px;font-size:11px;font-weight:800;color:#7c3aed;letter-spacing:.05em;">계주 (${teamsSorted.length})</div>${teamsSorted.map(row).join('')}` : ''}`
+                ? `${sorted.map(row).join('')}${teamsSorted.length ? `<div style="padding:10px 16px 2px;font-size:12px;font-weight:800;color:#6B3FA0;letter-spacing:.05em;">계주 (${teamsSorted.length})</div>${teamsSorted.map(row).join('')}` : ''}`
                 : uiStateHtml('empty', { title: '선수단 명단이 아직 없습니다', hint: '공식 엔트리가 올라오면 자동으로 들어옵니다.' });
         } else {
             // ── 종목별: 종목 칩(종목군별 바둑판) → 고른 종목의 선수만, 남자/여자로 나눠 ──
@@ -276,16 +276,16 @@ ${prCloseBtn('closeRosterModal()')}
             events.forEach(e => { const g = _eventGroupOf(e.name, e.category); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
             // 칩: 종목군 라벨 없이 한 흐름으로 쭉 — 종목군은 색(연한 바탕·진한 글씨)으로만 구분, 고른 칩은 그 색으로 채움
             const chip = e => { const n = e.athletes.length + e.teams.length; const on = e.name === _rosterEventKey; const [bg, fg] = _GROUP_TINT[_eventGroupOf(e.name, e.category)] || _GROUP_TINT['기타'];
-                return `<button type="button" onclick="_rosterPickEvent('${esc(e.name).replace(/'/g, '&#39;')}')" aria-pressed="${on}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1px solid ${on ? fg : 'transparent'};background:${on ? fg : bg};color:${on ? '#fff' : fg};font-size:11.5px;font-weight:${on ? 800 : 700};cursor:pointer;line-height:1.3;min-height:26px;white-space:nowrap;">${esc(e.name)}<span style="font-size:10px;font-weight:700;opacity:.75;">${n}</span>${e.live ? '<span style="width:6px;height:6px;border-radius:50%;background:#16a34a;"></span>' : e.done ? `<span style="width:6px;height:6px;border-radius:50%;background:${on ? '#fff' : '#C24A2E'};"></span>` : ''}</button>`; };
+                return `<button type="button" onclick="_rosterPickEvent('${esc(e.name).replace(/'/g, '&#39;')}')" aria-pressed="${on}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1px solid ${on ? fg : 'transparent'};background:${on ? fg : bg};color:${on ? '#fff' : fg};font-size:12px;font-weight:${on ? 800 : 700};cursor:pointer;line-height:1.3;min-height:26px;white-space:nowrap;">${esc(e.name)}<span style="font-size:12px;font-weight:700;opacity:.75;">${n}</span>${e.live ? '<span style="width:6px;height:6px;border-radius:50%;background:#16a34a;"></span>' : e.done ? `<span style="width:6px;height:6px;border-radius:50%;background:${on ? '#fff' : '#C24A2E'};"></span>` : ''}</button>`; };
             const ordered = _EVENT_GROUP_ORDER.filter(g => groups.has(g)).flatMap(g => groups.get(g));
             // 가로 스크롤 2줄 — 7줄이던 칩이 목록을 가리지 않게. 고른 칩은 보이는 위치로
-            chipsEl.innerHTML = `<div class="roster-chips" style="padding:8px 14px 8px;border-bottom:1px solid #eee;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(2,auto);gap:6px 5px;justify-content:start;">${ordered.map(chip).join('')}</div>`;
+            chipsEl.innerHTML = `<div class="roster-chips" style="padding:8px 14px 8px;border-bottom:1px solid #E4E1DA;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(2,auto);gap:6px 5px;justify-content:start;">${ordered.map(chip).join('')}</div>`;
             try { const on = chipsEl.querySelector('button[aria-pressed="true"]'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
             const sel = byEvent.get(_rosterEventKey);
             document.getElementById('team-roster-sub').textContent = `${events.length}종목${ended ? ' · 대회 종료' : ''}`;
             const gOrder = ['M', 'F', 'X'];
             const secColor = { M: '#1a2a5e', F: '#8E2A6B', X: '#1F7A6D' };   // 남=남색 · 여=자두 · 혼성=청록 (대시보드 성별 배지와 같은 색)
-            const section = (label, list, g) => list.length ? `<div style="padding:8px 16px 2px;font-size:11px;font-weight:800;color:${secColor[g] || '#555'};letter-spacing:.05em;">${label} (${list.length})</div>${list.map(({ a, ev }) => `<div style="padding:6px 16px 4px;border-top:1px solid #f4f4f4;">${nameLine(a)}${membersLine(a)}${evLine(ev, (roundL[ev.round_type] || '') + (ev.heat_number ? ` ${ev.heat_number}조` : ''))}</div>`).join('')}` : '';
+            const section = (label, list, g) => list.length ? `<div style="padding:8px 16px 2px;font-size:12px;font-weight:800;color:${secColor[g] || '#555'};letter-spacing:.05em;">${label} (${list.length})</div>${list.map(({ a, ev }) => `<div style="padding:6px 16px 4px;border-top:1px solid #F1EFEA;">${nameLine(a)}${membersLine(a)}${evLine(ev, (roundL[ev.round_type] || '') + (ev.heat_number ? ` ${ev.heat_number}조` : ''))}</div>`).join('')}` : '';
             const parts = gOrder.map(g => section(g === 'M' ? '남자' : g === 'F' ? '여자' : '혼성', [...sel.athletes, ...sel.teams].filter(x => x.ev.gender === g).sort((p, q) => String(p.a.name).localeCompare(String(q.a.name))), g));
             body.innerHTML = `<div style="padding:10px 16px 0;font-size:15px;font-weight:900;color:#1a2a5e;">${esc(sel.name)}</div>${parts.join('')}`;
         }
@@ -311,7 +311,7 @@ function _renderFilterPanel() {
     const chip = (on, label, onclick, g) => `<button type="button" class="fc${on ? ' on' : ''}"${g ? ` data-g="${g}"` : ''} onclick="${onclick}" aria-pressed="${on}">${esc(label)}</button>`;
     const rows = [];
     // 검색 — 폰에선 툴바 돋보기 대신 여기 (종목명 부분일치: 400 → 400m·400mH·4X400mR)
-    rows.push(`<div class="fs">${PaceIcons.svg('search', { size: 16, style: 'flex:none;color:#8a8580' })}<input id="filter-search" type="search" inputmode="search" autocomplete="off" placeholder="종목 검색 · 예) 400, 멀리" value="${esc(_searchQuery || '')}" oninput="_filterSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';_filterSearch('');}">${_searchQuery ? `<button type="button" class="fs-x" aria-label="지우기" onclick="_filterSearch(''); _renderFilterPanel();">&times;</button>` : ''}</div>`);
+    rows.push(`<div class="fs">${PaceIcons.svg('search', { size: 16, style: 'flex:none;color:#6B6862' })}<input id="filter-search" type="search" inputmode="search" autocomplete="off" placeholder="종목 검색 · 예) 400, 멀리" value="${esc(_searchQuery || '')}" oninput="_filterSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';_filterSearch('');}">${_searchQuery ? `<button type="button" class="fs-x" aria-label="지우기" onclick="_filterSearch(''); _renderFilterPanel();">&times;</button>` : ''}</div>`);
     // 성별 — 종목에 있는 성별만 (행사 모드에서 성별 탭을 숨긴 대회는 줄 자체를 뺀다)
     const genderBar = document.getElementById('gender-tabs');
     const genders = [...new Set(allEvents.filter(e => !e.parent_event_id).map(e => e.gender).filter(Boolean))];
@@ -418,17 +418,17 @@ async function _spotBlocksHtml(evt) {
             const place = r.place ? (d.round_type === 'final' && r.place <= 3 ? medalHtml(r.place, 20) : `<b>${r.heat_number && d.round_type !== 'final' ? r.heat_number + '조 ' : ''}${r.place}위</b>`) : '';
             // 한 명(팀)뿐이면 머리줄 칩이 같은 말을 하니 줄 칩은 생략 (기록·태그가 한 줄에 들어가게)
             const q = (d.rows || []).length <= 1 && d.status ? '' : r.qual ? `<span class="spot-chip q">${d.status && d.status.next ? d.status.next + ' 진출' : '진출'}</span>` : (d.status && d.status.kind === 'out' ? '<span class="spot-chip out">탈락</span>' : '');
-            return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap"><span style="font-size:14px;font-weight:800">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}${nm(r)}</span>${place}<span style="font-size:14px">${fmt(r)}${_recTagHtml(r.tag)}</span>${q}${r.is_team && r.members ? `<span style="flex-basis:100%;font-size:11px;color:#666;padding-left:24px">${r.members.map(esc).join(' · ')}</span>` : ''}</div>`;
+            return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap"><span style="font-size:14px;font-weight:800">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}${nm(r)}</span>${place}<span style="font-size:14px">${fmt(r)}${_recTagHtml(r.tag)}</span>${q}${r.is_team && r.members ? `<span style="flex-basis:100%;font-size:12px;color:#5F5C56;padding-left:24px">${r.members.map(esc).join(' · ')}</span>` : ''}</div>`;
         });
-        const pend = (d.pending || []).map(p => `<div style="padding:4px 0;font-size:13px">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}<b>${nm(p)}</b> <span style="color:#666">${p.heat_number ? p.heat_number + '조 ' : ''}${p.lane ? p.lane + '레인' : ''}${p.scheduled_at ? ' · ' + p.scheduled_at.slice(11, 16) + ' 출발' : ''} · 예정</span></div>`);
+        const pend = (d.pending || []).map(p => `<div style="padding:4px 0;font-size:13px">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}<b>${nm(p)}</b> <span style="color:#5F5C56">${p.heat_number ? p.heat_number + '조 ' : ''}${p.lane ? p.lane + '레인' : ''}${p.scheduled_at ? ' · ' + p.scheduled_at.slice(11, 16) + ' 출발' : ''} · 예정</span></div>`);
         if (rows.length || pend.length) {
             const head = d.status && d.status.label ? `<span class="spot-chip ${d.status.kind === 'out' ? 'out' : 'q'}" style="margin-left:auto">${esc(d.status.label)}</span>` : '';
-            top = `<div class="spot-block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:11px;font-weight:800;color:#B8432A;letter-spacing:.05em">한국 선수${roundKo ? ' · ' + roundKo : ''}</span>${head}</div>${rows.join('')}${pend.join('')}</div>`;
+            top = `<div class="spot-block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:12px;font-weight:800;color:#B8432A;letter-spacing:.05em">한국 선수${roundKo ? ' · ' + roundKo : ''}</span>${head}</div>${rows.join('')}${pend.join('')}</div>`;
         }
         let bottom = '';
         if (d.rule || (d.qualified && d.qualified.length)) {
-            const ql = (d.qualified || []).map(x => `<div style="display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12px;${x.team === d.spot ? 'color:#B8432A;font-weight:800' : ''}"><span style="flex:none;width:22px;font-weight:800;color:${x.qual === 'Q' ? '#1b7f4d' : '#B8432A'}">${x.qual}</span><span style="flex:none;width:40px;font-weight:700">${x.team === d.spot ? PaceIcons.svg('flagKR', { size: 16, style: 'vertical-align:-3px' }) : esc(x.team)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.team === d.spot && x.is_team ? '대한민국' : esc(x.name)}</span><span style="flex:none;color:#666">${x.heat_number ? x.heat_number + '조 ' : ''}${x.place ? x.place + '위' : ''}</span><span style="flex:none;font-family:var(--font-mono)">${x.mark == null ? '' : x.is_time ? formatTime(x.mark) : Number(x.mark).toFixed(2)}</span></div>`);
-            bottom = `<div class="spot-block" style="margin-top:14px">${d.rule ? `<div style="font-size:12px;color:#555;margin-bottom:6px"><b>진출 규칙</b> ${esc(d.rule.text_ko)}</div>` : ''}${ql.length ? `<div style="font-size:11px;font-weight:800;color:#8a8580;letter-spacing:.05em;margin:6px 0 2px">${d.status && d.status.next ? d.status.next : '다음 라운드'} 진출 (${ql.length})</div>${ql.join('')}` : ''}</div>`;
+            const ql = (d.qualified || []).map(x => `<div style="display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12px;${x.team === d.spot ? 'color:#B8432A;font-weight:800' : ''}"><span style="flex:none;width:22px;font-weight:800;color:${x.qual === 'Q' ? '#1b7f4d' : '#B8432A'}">${x.qual}</span><span style="flex:none;width:40px;font-weight:700">${x.team === d.spot ? PaceIcons.svg('flagKR', { size: 16, style: 'vertical-align:-3px' }) : esc(x.team)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.team === d.spot && x.is_team ? '대한민국' : esc(x.name)}</span><span style="flex:none;color:#5F5C56">${x.heat_number ? x.heat_number + '조 ' : ''}${x.place ? x.place + '위' : ''}</span><span style="flex:none;font-family:var(--font-mono)">${x.mark == null ? '' : x.is_time ? formatTime(x.mark) : Number(x.mark).toFixed(2)}</span></div>`);
+            bottom = `<div class="spot-block" style="margin-top:14px">${d.rule ? `<div style="font-size:12px;color:#5F5C56;margin-bottom:6px"><b>진출 규칙</b> ${esc(d.rule.text_ko)}</div>` : ''}${ql.length ? `<div style="font-size:12px;font-weight:800;color:#6B6862;letter-spacing:.05em;margin:6px 0 2px">${d.status && d.status.next ? d.status.next : '다음 라운드'} 진출 (${ql.length})</div>${ql.join('')}` : ''}</div>`;
         }
         return { top, bottom };
     } catch (e) { return { top: '', bottom: '' }; }
@@ -757,10 +757,12 @@ async function loadData(opts) {
         pConfigs.forEach(cfg => { _pacingMap[cfg.event_name] = cfg; });
     } catch(e) { _pacingMap = {}; }
     // Load timetable schedule for time badges
-    if (!light) try {
+    //   가벼운 새로고침에서도 읽는다(2026-12-17 검토): 아래 전체 시간표(히어로·창)만 새로 읽고 이것을 건너뛰면,
+    //   시간표가 바뀌거나 날이 넘어간 뒤 카드의 시간 칩·'오늘' 판정이 히어로와 어긋난다. 질의 2번짜리 가벼운 조회다.
+    try {
         const sched = await fetch('/api/timetable/' + compId + '/event-schedule').then(r => r.json());
         _scheduleMap = sched || {};
-    } catch(e) { _scheduleMap = {}; }
+    } catch(e) { if (!light) _scheduleMap = {}; }
     // Load full timetable (for hero card + modal)
     try {
         const tt = await fetch('/api/timetable/' + compId).then(r => r.json());
@@ -925,22 +927,22 @@ function renderHeroSchedule() {
     row.classList.toggle('live', !!liveItem);
     if (liveItem) {
         card.classList.add('live');
-        iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#dc2626;" class="ui-emoji"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+        iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';   // 타탄 바탕 위의 빨간 점은 보이지 않았다 — 어느 상태든 시간표 아이콘, LIVE 는 제목의 흰 점이 말한다
         titleEl.innerHTML = `<span class="hero-live-dot"></span> LIVE 진행중 ${_heroDayChip(targetDay)}`;
-        const nextTxt = nextItem ? ` · 다음 <strong>${_esc(nextItem.event_name)}</strong>${_catTxt(nextItem)} ${nextItem.time}` : '';
-        subEl.innerHTML = `<strong>${_esc(liveItem.event_name)}</strong>${_catTxt(liveItem)} ${_esc(liveItem.round||'')} · ${liveItem.time}${nextTxt}`;
+        const nextTxt = nextItem ? `<span class="hs">다음 <strong>${_esc(nextItem.event_name)}</strong>${_catTxt(nextItem)} ${nextItem.time}</span>` : '';
+        subEl.innerHTML = `<span class="hs"><strong>${_esc(liveItem.event_name)}</strong>${_catTxt(liveItem)} ${_esc(liveItem.round||'')} · ${liveItem.time}</span>${nextTxt}`;
     } else if (isToday && nextItem) {
         card.classList.remove('live');
         iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
         titleEl.innerHTML = `오늘의 시간표 ${_heroDayChip(targetDay)}`;
-        subEl.innerHTML = `다음 <strong>${_esc(nextItem.event_name)}</strong>${_catTxt(nextItem)} ${_esc(nextItem.round||'')} · ${nextItem.time} · 총 ${totalCount}경기`;
+        subEl.innerHTML = `<span class="hs">다음 <strong>${_esc(nextItem.event_name)}</strong>${_catTxt(nextItem)} ${_esc(nextItem.round||'')} · ${nextItem.time}</span><span class="hs">총 ${totalCount}경기</span>`;
     } else {
         card.classList.remove('live');
         iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
         titleEl.innerHTML = `시간표 ${_heroDayChip(targetDay)}`;
         const subTxt = nextItem
-            ? `다음 <strong>${_esc(nextItem.event_name)}</strong> ${_esc(nextItem.round||'')} · ${nextItem.time} · 총 ${totalCount}경기`
-            : `총 ${totalCount}경기 예정`;
+            ? `<span class="hs">다음 <strong>${_esc(nextItem.event_name)}</strong> ${_esc(nextItem.round||'')} · ${nextItem.time}</span><span class="hs">총 ${totalCount}경기</span>`
+            : `<span class="hs">총 ${totalCount}경기 예정</span>`;
         subEl.innerHTML = subTxt;
     }
 }
@@ -958,10 +960,8 @@ function renderCompVideoButton() {
         btn = document.createElement('button');
         btn.id = 'comp-video-btn';
         // 기록지/공지 버튼과 동일 규격(그라데이션·13px·패딩 7/16). 이모지 제거. 간격은 actions gap 담당.
-        btn.style.cssText = 'white-space:nowrap;font-size:12px;font-weight:600;padding:3px 13px;border:none;border-radius:999px;color:#fff;cursor:pointer;transition:all 0.15s;letter-spacing:0.2px;background:#0E0E10;box-shadow:0 2px 6px rgba(14,14,16,0.3);display:none;';
+        btn.type = 'button'; btn.className = 'btn btn-sm btn-outline cib-btn'; btn.style.display = 'none';
         btn.textContent = '영상';
-        btn.onmouseover = () => { btn.style.transform = 'translateY(-1px)'; };
-        btn.onmouseout = () => { btn.style.transform = ''; };
         btn.onclick = () => {
             if (_compVideoUrl) openVideoModal(_compVideoUrl, '대회 대표 영상');
         };
@@ -1066,13 +1066,13 @@ function renderDivisionTabs() {
     // 부가 많은 대회(학년별 대회: 10개 이상)는 탭 대신 목록 상자 — 폰에서 탭이 네 줄씩 차지하지 않게
     if (orderedDivs.length >= 10) {
         const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-        divBar.innerHTML = `<label style="display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:12px;font-weight:700;color:#555;">부
-            <select onchange="switchDivision(this.value, null)" style="padding:6px 10px;border:1px solid var(--gray);border-radius:6px;font-size:13px;font-weight:600;color:#333;background:#fff;">
+        divBar.innerHTML = `<label style="display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:12px;font-weight:700;color:#5F5C56;">부
+            <select onchange="switchDivision(this.value, null)" style="padding:6px 10px;border:1px solid var(--gray);border-radius:6px;font-size:13px;font-weight:600;color:#4A4743;background:#fff;">
                 ${all.map(d => `<option value="${esc(d)}" ${d === _currentDivision ? 'selected' : ''}>${esc(d)}</option>`).join('')}
             </select></label>`;
         return;
     }
-    divBar.innerHTML = all.map(d => `<button class="gender-tab-btn${d===_currentDivision?' active':''}" style="flex:none;padding:6px 14px;font-size:12px;font-weight:700;color:#555;border-bottom:2px solid transparent;${d===_currentDivision?'color:#B8432A;border-bottom-color:#B8432A;background:#F6E4DF;':''}" onclick="switchDivision('${d.replace(/'/g,"\\'")}',this)">${d}</button>`).join('');
+    divBar.innerHTML = all.map(d => `<button class="gender-tab-btn${d===_currentDivision?' active':''}" style="flex:none;padding:6px 14px;font-size:12px;font-weight:700;color:#5F5C56;border-bottom:2px solid transparent;${d===_currentDivision?'color:#A63E26;border-bottom-color:#B8432A;background:#F6E4DF;':''}" onclick="switchDivision('${d.replace(/'/g,"\\'")}',this)">${d}</button>`).join('');
 }
 
 function switchDivision(div, btn) {
@@ -1414,7 +1414,7 @@ function renderCategoryTable(groups, label, isLive) {
         // 부별 설정('10,000m (남) [대학부]')이 있으면 그것, 없으면 공통('10,000m (남)') (2026-11-20)
         const pacingCfg = (g.division && _pacingMap[g.name + ' (' + _gLabel + ') [' + g.division + ']']) || _pacingMap[g.name + ' (' + _gLabel + ')'] || _pacingMap[g.name];
         const _pacingKey = pacingCfg ? pacingCfg.event_name : g.name;
-        const wlCell = pacingCfg ? `<span class="round-btn" style="background:#f0f9ff;color:#6b6b6b;border:1px solid #c0c0c0;cursor:pointer;font-size:11px;padding:3px 6px;white-space:nowrap;" onclick="openPacingPopup('${_pacingKey.replace(/'/g, "\\'")}')">Target</span>` : '';
+        const wlCell = pacingCfg ? `<span class="round-btn" style="background:#f0f9ff;color:#5F5C56;border:1px solid #D6D3CB;cursor:pointer;font-size:12px;padding:3px 6px;white-space:nowrap;" onclick="openPacingPopup('${_pacingKey.replace(/'/g, "\\'")}')">Target</span>` : '';
 
         // Display mode: video button (종목당 1개, 결승 > 준결승 > 예선 우선순위)
         let videoCell = '';
@@ -1422,7 +1422,7 @@ function renderCategoryTable(groups, label, isLive) {
             const vidEvt = [fin, semi, prelim].find(r => r && r.video_url && String(r.video_url).trim());
             if (vidEvt) {
                 const _vName = (g.name || '').replace(/'/g, "\\'");
-                videoCell = `<span class="round-btn" style="background:#f3e8ff;color:#7c3aed;border:1px solid #d8b4fe;cursor:pointer;font-size:10px;padding:3px 6px;font-weight:700;white-space:nowrap;" onclick="openEventVideoModal(${vidEvt.id},'${_vName}')">▶ 영상</span>`;
+                videoCell = `<span class="round-btn" style="background:#fff;color:#4A4743;border:1px solid #D6D3CB;cursor:pointer;font-size:12px;padding:3px 6px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" onclick="openEventVideoModal(${vidEvt.id},'${_vName}')">${uiIcon('play', 12)}<span>영상</span></span>`;
             } else {
                 videoCell = ''; // 없으면 빈 칸(모바일 숨김) — '—' 제거
             }
@@ -1436,7 +1436,7 @@ function renderCategoryTable(groups, label, isLive) {
             const hasRoster = _displayRoster.some(dr => eventIds.includes(dr.event_id));
             if (hasRoster) {
                 const firstId = eventIds[0];
-                rosterCell = `<span class="round-btn" style="background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;cursor:pointer;font-size:10px;padding:3px 6px;" onclick="openDisplayRoster(${firstId},'${(g.name||'').replace(/'/g,"\\'")}','${g.division||''}')">명단</span>`;
+                rosterCell = `<span class="round-btn" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:12px;padding:3px 6px;" onclick="openDisplayRoster(${firstId},'${(g.name||'').replace(/'/g,"\\'")}','${g.division||''}')">명단</span>`;
             } else {
                 rosterCell = ''; // 없으면 빈 칸(모바일 숨김) — '—' 제거
             }
@@ -1451,14 +1451,14 @@ function renderCategoryTable(groups, label, isLive) {
         let timeBadge = '';
         if (schedEvt && schedEvt.time) {
             const tColor = schedEvt.is_today ? '#C24A2E' : '#999';
-            const tBg = schedEvt.is_today ? '#F6E4DF' : '#f5f5f5';
+            const tBg = schedEvt.is_today ? '#F6E4DF' : '#F1EFEA';
             const crBadge = isCallRoomWindow(schedEvt.callroom_time, schedEvt.scheduled_date) ? ' <span class="ico-callroom">Call Room</span>' : '';
             // 상태·Day·시간 칩은 .card-chips(공통 간격/높이)로 묶어 렌더 — 크기·여백을 통일해 다닥다닥 붙지 않게
             // 날짜 칩: 'Day-2' 대신 '9/24(목)', 오늘이면 '오늘' (날짜를 모르면 일차)
             const dayLabel = schedEvt.is_today ? `<span class="card-chip chip-day" style="color:#B8432A;border-color:#EFC9BF;">오늘</span>`
                 : schedEvt.scheduled_date ? (() => { const dt = new Date(schedEvt.scheduled_date + 'T00:00:00'); return isFinite(dt) ? `<span class="card-chip chip-day">${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})</span>` : ''; })()
                 : schedEvt.day ? `<span class="card-chip chip-day">${schedEvt.day}일차</span>` : '';
-            const tBorder = schedEvt.is_today ? '#EFC9BF' : '#e2e4e8';
+            const tBorder = schedEvt.is_today ? '#EFC9BF' : '#E4E1DA';
             const _doneAll = g.rounds.length > 0 && g.rounds.every(r => r.round_status === 'completed');
             const _timeChip = `<span class="card-chip chip-time num-display" style="color:${tColor};background:${tBg};border-color:${tBorder};" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
             timeBadge = _doneAll ? (_sortMode === 'time' ? '' : dayLabel) : (_sortMode === 'time' ? _timeChip : dayLabel + _timeChip);
@@ -1471,7 +1471,7 @@ function renderCategoryTable(groups, label, isLive) {
                 '중등부': { color: '#1565c0', bg: '#e3f2fd' },
                 '고등부': { color: '#e65100', bg: '#fff3e0' },
                 '대학부': { color: '#4a148c', bg: '#f3e5f5' },
-                '일반부': { color: '#1b5e20', bg: '#e8f5e9' },
+                '일반부': { color: '#1b5e20', bg: '#E3F1E8' },
                 '18세이하부': { color: '#e65100', bg: '#fff3e0' },   // 전국체전(고등부 급) — 시간표(common.js)와 같은 색
                 '국제':   { color: '#006064', bg: '#e0f7fa' }
             };
@@ -1480,17 +1480,17 @@ function renderCategoryTable(groups, label, isLive) {
             if (/초/.test(s))           return { color: '#00695c', bg: '#e0f2f1' }; // 초등 - 청록
             if (/중/.test(s))           return { color: '#1565c0', bg: '#e3f2fd' }; // 중등 - 파랑
             if (/고/.test(s))           return { color: '#e65100', bg: '#fff3e0' }; // 고등 - 주황
-            if (/U18/i.test(s))         return { color: '#c62828', bg: '#ffebee' }; // U18 - 빨강
-            if (/U20/i.test(s))         return { color: '#b71c1c', bg: '#ffcdd2' }; // U20 - 진빨강
+            if (/U18/i.test(s))         return { color: '#c62828', bg: '#F9E3E5' }; // U18 - 빨강
+            if (/U20/i.test(s))         return { color: '#b71c1c', bg: '#EDB7BC' }; // U20 - 진빨강
             if (/대학|대$/.test(s))     return { color: '#4a148c', bg: '#f3e5f5' }; // 대학 - 보라
-            if (/일반|실업/.test(s))    return { color: '#1b5e20', bg: '#e8f5e9' }; // 일반 - 녹색
+            if (/일반|실업/.test(s))    return { color: '#1b5e20', bg: '#E3F1E8' }; // 일반 - 녹색
             if (/선수권/.test(s))       return { color: '#5d4037', bg: '#efebe9' }; // 선수권 - 갈색
             if (/마스터즈|master/i.test(s)) return { color: '#37474f', bg: '#eceff1' };
             if (/국제|inter/i.test(s))  return { color: '#006064', bg: '#e0f7fa' };
             return { color: '#6a1b9a', bg: '#f3e5f5' };
         }
         const _dc = _divColorOf(g.division);
-        const divBadge = ((_isDisplayMode || _hasDivisions) && g.division && _currentDivision === '전체') ? `<span style="font-size:11px;color:${_dc.color};background:${_dc.bg};padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600;">${g.division}</span>` : '';
+        const divBadge = ((_isDisplayMode || _hasDivisions) && g.division && _currentDivision === '전체') ? `<span style="font-size:12px;color:${_dc.color};background:${_dc.bg};padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600;">${g.division}</span>` : '';
 
         // ── 카드 상태 배지 (예정 / ● 진행 중(라운드) / 종료) — 모든 카드에 1개 ──
         // 소집 완료 목록(callroomCompletedIds)은 경기 완료 후에도 남으므로, 완료된 라운드는 LIVE 판정에서 제외
@@ -1564,20 +1564,20 @@ function renderViewerBtn(evt) {
     const hasHeats = evt.heat_count > 0 && (evt.heat_entry_count == null || evt.heat_entry_count > 0);
     const isCallroomDone = callroomCompletedIds.has(evt.id);
 
-    const rc = _roundColors[evt.round_type] || { color: '#555', bg: '#f5f5f5', border: '#ccc' };
+    const rc = _roundColors[evt.round_type] || { color: '#555', bg: '#F1EFEA', border: '#D6D3CB' };
 
     if (evt.round_status === 'completed') {
         // 완료 라운드 — 클릭 시 결과 화면으로 이동하므로 라벨도 "결과"로 표기 (일관성)
         // round-btn-result 클래스가 부모 tr[data-row-gender] 에 따라 성별색(네이비/버건디/골드)으로 override됨
-        return `<span class="round-btn round-btn-result" onclick="openResult(${evt.id})" title="결과 확인 (기록 입력됨)" style="background:${rc.color};color:#fff;border:1px solid ${rc.color};cursor:pointer;font-size:10px;padding:3px 7px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12);">결과</span>`;
+        return `<span class="round-btn round-btn-result" onclick="openResult(${evt.id})" title="결과 확인 (기록 입력됨)" style="background:${rc.color};color:#fff;border:1px solid ${rc.color};cursor:pointer;font-size:12px;padding:3px 7px;font-weight:700;">결과</span>`;
     }
 
     // 소집 완료 또는 in_progress → LIVE (경기 진행 중)
     if (evt.round_status === 'in_progress' || isCallroomDone) {
         const compQ = getCompetitionId() ? `&comp=${getCompetitionId()}` : '';
-        let btns = `<span class="round-btn btn-live" onclick="openLiveResult(${evt.id})" title="실시간 기록 보기" style="cursor:pointer;background:#F6E4DF;color:#B8432A;border:1px solid #EFC9BF;font-size:10px;padding:3px 6px;font-weight:700;">LIVE</span>`;
+        let btns = `<span class="round-btn btn-live" onclick="openLiveResult(${evt.id})" title="실시간 기록 보기" style="cursor:pointer;background:#F6E4DF;color:#A63E26;border:1px solid #EFC9BF;font-size:12px;padding:3px 6px;font-weight:700;">LIVE</span>`;
         if (isJudge) {
-            btns += ` <a class="round-btn" href="/record.html?event_id=${evt.id}${compQ}" title="기록 입력" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};font-size:10px;padding:3px 6px;text-decoration:none;">기록</a>`;
+            btns += ` <a class="round-btn" href="/record.html?event_id=${evt.id}${compQ}" title="기록 입력" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};font-size:12px;padding:3px 6px;text-decoration:none;">기록</a>`;
         }
         return btns;
     }
@@ -1585,17 +1585,17 @@ function renderViewerBtn(evt) {
     // 히트가 있고 아직 소집 전 → 스타트 리스트 버튼
     if (hasHeats) {
         const eName = (evt.name || '').replace(/'/g, "\\'");
-        // 스타트 리스트 — 레인·조까지 확정된 단계. 엔트리(점선)와 달리 실선 초록 채움으로 "바뀌었다"가 보이게
-        return `<span class="round-btn round-btn-start" style="background:#1b7f4d;color:#fff;border:1px solid #1b7f4d;cursor:pointer;font-size:10px;padding:3px 7px;white-space:nowrap;font-weight:700;" onclick="openRosterModal(${evt.id},'${eName}')" title="스타트 리스트 (조·레인 확정, 기록 미입력)">스타트 리스트</span>`;
+        // 스타트 리스트 — 레인·조까지 확정된 단계. 엔트리(점선 테두리)와 달리 연한 초록 바탕 + 실선으로 "바뀌었다"가 보이게 (초록 채움 버튼은 쓰지 않는다 — DESIGN_SYSTEM §5)
+        return `<span class="round-btn round-btn-start" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:12px;padding:3px 7px;white-space:nowrap;font-weight:700;" onclick="openRosterModal(${evt.id},'${eName}')" title="스타트 리스트 (조·레인 확정, 기록 미입력)">스타트 리스트</span>`;
     }
 
     // 조가 아직 없지만 출전 명단은 있는 종목(국제대회: 조편성 전) → 엔트리
     if (evt.entry_count > 0) {
         const eName = (evt.name || '').replace(/'/g, "\\'");
-        return `<span class="round-btn" style="background:#fff;color:${rc.color};border:1px dashed ${rc.color};cursor:pointer;font-size:10px;padding:3px 6px;white-space:nowrap;font-weight:500;" onclick="openEntriesModal(${evt.id},'${eName}')" title="출전 선수 (조편성 전)">엔트리 ${evt.entry_count}</span>`;
+        return `<span class="round-btn" style="background:#fff;color:${rc.color};border:1px dashed ${rc.color};cursor:pointer;font-size:12px;padding:3px 6px;white-space:nowrap;font-weight:500;" onclick="openEntriesModal(${evt.id},'${eName}')" title="출전 선수 (조편성 전)">엔트리 ${evt.entry_count}</span>`;
     }
     // created — 대기
-    return `<span class="round-btn btn-disabled" style="font-size:10px;padding:3px 6px;border:1px solid #eee;" title="대기중">대기</span>`;
+    return `<span class="round-btn btn-disabled" style="font-size:12px;padding:3px 6px;border:1px solid #E4E1DA;" title="대기중">대기</span>`;
 }
 
 // ── 엔트리 창 (조편성 전 출전 선수) — 국제대회: 관심 국가(한국) 선수 맨 위, 한글 이름·PB/SB, 나머지는 국가 코드순 ──
@@ -1636,19 +1636,19 @@ async function openEntriesModal(eventId, eventName) {
         const flag = t => t === spot && spot === 'KOR' ? PaceIcons.svg('flagKR', { size: 22, style: 'vertical-align:-5px' }) : '';
         const line = e => {
             const pb = [e.personal_best ? 'PB ' + e.personal_best : '', e.season_best ? 'SB ' + e.season_best : ''].filter(Boolean).join(' · ');
-            const mem = isRelay && members[e.event_entry_id] ? `<div style="font-size:11px;color:#666;margin-top:2px;">${members[e.event_entry_id].members.map(m => esc(m.name)).join(' · ')}</div>` : '';
+            const mem = isRelay && members[e.event_entry_id] ? `<div style="font-size:12px;color:#5F5C56;margin-top:2px;">${members[e.event_entry_id].members.map(m => esc(m.name)).join(' · ')}</div>` : '';
             const phone = window.innerWidth < 640;   // 폰: PB·SB 는 이름 아래 한 줄 (오른쪽 칸에선 잘린다)
-            const pbUnder = phone && pb ? `<div style="font-family:var(--font-mono);font-size:10.5px;color:#666;margin-top:2px;white-space:nowrap;">${esc(pb)}</div>` : '';
-            return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 14px;border-top:1px solid #f1f1f1;${e.team === spot ? 'background:#FBF1EE;' : ''}">
+            const pbUnder = phone && pb ? `<div style="font-family:var(--font-mono);font-size:12px;color:#5F5C56;margin-top:2px;white-space:nowrap;">${esc(pb)}</div>` : '';
+            return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 14px;border-top:1px solid #F1EFEA;${e.team === spot ? 'background:#FBF1EE;' : ''}">
                 <div style="flex:none;width:52px;font-weight:800;font-size:12px;color:${e.team === spot ? '#B8432A' : '#555'};">${e.team === spot && spot === 'KOR' ? flag(e.team) : esc(e.team || '')}</div>
-                <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:${e.team === spot ? 700 : 500};">${esc(isRelay ? (e.name || '') : _dispName(e).main)}${!isRelay && _dispName(e).alt ? `<span style="font-size:11px;color:#888;margin-left:6px;">${esc(_dispName(e).alt)}</span>` : ''}${year(e.date_of_birth) ? `<span style="font-size:11px;color:#999;margin-left:6px;">${year(e.date_of_birth)}</span>` : ''}</div>${mem}${pbUnder}</div>
-                ${phone ? '' : `<div style="flex:none;font-family:var(--font-mono);font-size:11px;color:#555;white-space:nowrap;">${esc(pb)}</div>`}</div>`;
+                <div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:${e.team === spot ? 700 : 500};">${esc(isRelay ? (e.name || '') : _dispName(e).main)}${!isRelay && _dispName(e).alt ? `<span style="font-size:12px;color:#6B6862;margin-left:6px;">${esc(_dispName(e).alt)}</span>` : ''}${year(e.date_of_birth) ? `<span style="font-size:12px;color:#6B6862;margin-left:6px;">${year(e.date_of_birth)}</span>` : ''}</div>${mem}${pbUnder}</div>
+                ${phone ? '' : `<div style="flex:none;font-family:var(--font-mono);font-size:12px;color:#5F5C56;white-space:nowrap;">${esc(pb)}</div>`}</div>`;
         };
         const korRows = rows.filter(e => spot && e.team === spot), rest = rows.filter(e => !(spot && e.team === spot));
         document.getElementById('entries-modal-title').textContent = `엔트리 · ${rows.length}${isRelay ? '팀' : '명'}`;
         const _recLine = await _recordsLineHtml(evt);
-        body.innerHTML = _recLine + (rows.length ? `${korRows.length ? `<div style="padding:8px 14px 2px;font-size:11px;font-weight:800;color:#B8432A;letter-spacing:.05em;">한국 (${korRows.length})</div>${korRows.map(line).join('')}` : ''}
-            ${rest.length ? `<div style="padding:10px 14px 2px;font-size:11px;font-weight:800;color:#888;letter-spacing:.05em;">${korRows.length ? '다른 국가' : '출전'} (${rest.length}) · 국가 코드순</div>${rest.map(line).join('')}` : ''}`
+        body.innerHTML = _recLine + (rows.length ? `${korRows.length ? `<div style="padding:8px 14px 2px;font-size:12px;font-weight:800;color:#B8432A;letter-spacing:.05em;">한국 (${korRows.length})</div>${korRows.map(line).join('')}` : ''}
+            ${rest.length ? `<div style="padding:10px 14px 2px;font-size:12px;font-weight:800;color:#6B6862;letter-spacing:.05em;">${korRows.length ? '다른 국가' : '출전'} (${rest.length}) · 국가 코드순</div>${rest.map(line).join('')}` : ''}`
             : uiStateHtml('empty', { title: '출전 선수가 아직 없습니다', hint: '공식 엔트리가 올라오면 자동으로 들어옵니다.' }));
     } catch (e) { body.innerHTML = uiStateHtml('error', { title: '출전 선수를 불러오지 못했습니다', hint: (e && (e.error || e.message)) || '' }); }
 }
@@ -1672,9 +1672,9 @@ function renderDisplayBtn(evt) {
     if (evt.result_url) {
         // 노출용: 외부(연맹) 사이트로 넘어가는 칩 → external-link(↗) 아이콘 표시
         const extIco = PaceIcons.svg('external', { size: 12, cls: 'ext-ico' });
-        return `<a class="round-btn round-btn-ext" href="${evt.result_url}" target="_blank" rel="noopener" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};cursor:pointer;font-size:10px;padding:3px 8px;text-decoration:none;font-weight:700;" title="결과 보기 (외부 링크로 이동)">${roundL || '결과'}${extIco}</a>`;
+        return `<a class="round-btn round-btn-ext" href="${evt.result_url}" target="_blank" rel="noopener" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};cursor:pointer;font-size:12px;padding:3px 8px;text-decoration:none;font-weight:700;" title="결과 보기 (외부 링크로 이동)">${roundL || '결과'}${extIco}</a>`;
     }
-    return `<span class="round-btn btn-disabled" style="font-size:10px;padding:3px 6px;" title="결과 링크 없음">${roundL || '—'}</span>`;
+    return `<span class="round-btn btn-disabled" style="font-size:12px;padding:3px 6px;" title="결과 링크 없음">${roundL || '—'}</span>`;
 }
 
 /**
@@ -1701,7 +1701,7 @@ async function openDisplayRoster(eventId, eventName, division) {
 
     let bodyHtml = '';
     if (allRoster.length === 0) {
-        bodyHtml = '<div style="text-align:center;padding:30px;color:#888;">등록된 명단이 없습니다.</div>';
+        bodyHtml = '<div style="text-align:center;padding:30px;color:#6B6862;">등록된 명단이 없습니다.</div>';
     } else {
         // Group by round
         const groups = {};
@@ -1713,7 +1713,7 @@ async function openDisplayRoster(eventId, eventName, division) {
 
         Object.entries(groups).forEach(([round, athletes]) => {
             bodyHtml += `<div style="margin-bottom:16px;">
-                <div style="font-size:13px;font-weight:700;padding:6px 10px;background:#f5f5f5;border-radius:4px;margin-bottom:6px;">${round} — ${athletes.length}명</div>`;
+                <div style="font-size:13px;font-weight:700;padding:6px 10px;background:#F1EFEA;border-radius:4px;margin-bottom:6px;">${round} — ${athletes.length}명</div>`;
             
             // Group by heat (조별 그룹핑)
             const heats = {};
@@ -1729,22 +1729,22 @@ async function openDisplayRoster(eventId, eventName, division) {
                 const hAthletes = heats[hk].sort((a, b) => (a.lane || 99) - (b.lane || 99));
                 if (hasMultipleHeats) {
                     const hLabel = hk == 0 ? '조 미지정' : hk + '조';
-                    bodyHtml += `<div style="font-size:12px;font-weight:700;color:#B8432A;padding:5px 10px;margin-top:8px;margin-bottom:4px;background:#F6E4DF;border-radius:4px;display:flex;justify-content:space-between;"><span>${hLabel}</span><span style="color:#888;font-weight:500;">${hAthletes.length}명</span></div>`;
+                    bodyHtml += `<div style="font-size:12px;font-weight:700;color:#A63E26;padding:5px 10px;margin-top:8px;margin-bottom:4px;background:#F6E4DF;border-radius:4px;display:flex;justify-content:space-between;"><span>${hLabel}</span><span style="color:#6B6862;font-weight:500;">${hAthletes.length}명</span></div>`;
                 }
                 bodyHtml += `<table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;">
                 <colgroup><col style="width:50px"><col style="width:60px"><col style="width:auto"><col style="width:40%"></colgroup>
-                <thead><tr style="border-bottom:2px solid #e5e7eb;">
-                    <th style="padding:8px 4px;text-align:center;font-size:11px;color:#888;">레인</th>
-                    <th style="padding:8px 4px;text-align:center;font-size:11px;color:#888;">배번</th>
-                    <th style="padding:8px 12px;text-align:left;font-size:11px;color:#888;">성명</th>
-                    <th style="padding:8px 12px;text-align:left;font-size:11px;color:#888;">소속</th>
+                <thead><tr style="border-bottom:2px solid #E4E1DA;">
+                    <th style="padding:8px 4px;text-align:center;font-size:12px;color:#6B6862;">레인</th>
+                    <th style="padding:8px 4px;text-align:center;font-size:12px;color:#6B6862;">배번</th>
+                    <th style="padding:8px 12px;text-align:left;font-size:12px;color:#6B6862;">성명</th>
+                    <th style="padding:8px 12px;text-align:left;font-size:12px;color:#6B6862;">소속</th>
                 </tr></thead><tbody>`;
                 hAthletes.forEach(a => {
-                    bodyHtml += `<tr style="border-bottom:1px solid #f0f0f0;">
+                    bodyHtml += `<tr style="border-bottom:1px solid #F1EFEA;">
                         <td style="padding:8px 4px;text-align:center;font-weight:700;color:#B8432A;">${a.lane || '—'}</td>
                         <td style="padding:8px 4px;text-align:center;font-weight:700;">${a.bib_number || ''}</td>
                         <td style="padding:8px 12px;font-weight:600;">${a.athlete_name}</td>
-                        <td style="padding:8px 12px;color:#555;">${a.team || ''}</td>
+                        <td style="padding:8px 12px;color:#5F5C56;">${a.team || ''}</td>
                     </tr>`;
                 });
                 bodyHtml += '</tbody></table>';
@@ -1771,7 +1771,7 @@ async function openEventVideoModal(eventId, title) {
     let videoUrl = '';
     try { const vr = await API.getEventVideoUrl(eventId); videoUrl = vr.video_url || ''; } catch (e) {}
     const embed = buildEmbedVideoHTML(videoUrl);
-    const body = embed || '<div style="text-align:center;padding:30px;color:#888;">등록된 영상이 없습니다.</div>';
+    const body = embed || '<div style="text-align:center;padding:30px;color:#6B6862;">등록된 영상이 없습니다.</div>';
     panel.innerHTML = `<div class="result-panel-header">
         <h3>${title} — 영상</h3>
         ${prCloseBtn('closeResult()', { cls: 'result-panel-close' })}
@@ -1904,9 +1904,9 @@ function buildEmbedVideoHTML(videoUrl) {
     const startParam = startSec > 0 ? `&start=${startSec}` : '';
     const embedSrc = `https://www.youtube.com/embed/${ytId}?rel=0${startParam}`;
     return `<div id="modal-video-section" style="margin-bottom:12px;">
-        <div onclick="toggleModalVideo()" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f8f9fa;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;user-select:none;">
-            <span style="font-size:13px;font-weight:600;color:#374151;">\u25B6 \uC601\uC0C1 \uBCF4\uAE30</span>
-            <span id="modal-video-arrow" style="font-size:11px;color:#9ca3af;">\u25B2</span>
+        <div onclick="toggleModalVideo()" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#FAF9F6;border:1px solid #E4E1DA;border-radius:8px;cursor:pointer;user-select:none;">
+            <span style="font-size:13px;font-weight:600;color:#4A4743;display:inline-flex;align-items:center;gap:6px;">${uiIcon('play', 12)}<span>\uC601\uC0C1 \uBCF4\uAE30</span></span>
+            <span id="modal-video-arrow" style="display:inline-flex;color:#6B6862;">${uiChevron('up', 12)}</span>
         </div>
         <div id="modal-video-embed" style="display:block;margin-top:8px;">
             <div style="position:relative;padding-bottom:56.25%;height:0;border-radius:8px;overflow:hidden;background:#000;">
@@ -1922,7 +1922,7 @@ function toggleModalVideo() {
     if (!embed) return;
     const isHidden = embed.style.display === 'none';
     embed.style.display = isHidden ? 'block' : 'none';
-    arrow.textContent = isHidden ? '\u25B2' : '\u25BC';
+    arrow.innerHTML = uiChevron(isHidden ? 'up' : 'down', 12);
     if (isHidden && iframe && !iframe.src.includes('youtube.com')) {
         iframe.src = iframe.dataset.src + '&autoplay=1';
     } else if (!isHidden && iframe) {
@@ -2011,7 +2011,7 @@ async function refreshLiveResult() {
         }
 
         bodyHtml += _spotL.bottom;
-        bodyHtml += `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);text-align:center;">자동 새로고침 | ${new Date().toLocaleTimeString('ko-KR')}</div>`;
+        bodyHtml += `<div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">자동 새로고침 | ${new Date().toLocaleTimeString('ko-KR')}</div>`;
 
         panel.innerHTML = `<div class="result-panel-header">
             <h3 class="rp-title"><span class="rp-top"><span class="live-chip blinker">LIVE</span>${gL}</span><span class="rp-main">${_evtTitle(evt, roundL)}</span></h3>
@@ -2054,8 +2054,8 @@ function _recBannerToggle(el) {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const d = el.dataset;
     const parts = [d.holder, d.team, d.year].filter(Boolean).map(esc);   // 이름 · 팀 · 연도 — 한 줄에 맞게 (장소·날짜는 뺀다)
-    if (d.prev) parts.push('<span style="color:#999">종전 ' + esc(d.prev) + '</span>');   // 이 대회에서 세운 기록이면 종전 기록도
-    line.innerHTML = `<span style="color:${d.color};font-weight:800;margin-right:6px">${esc(d.label)}</span><span style="color:#666">${_REC_LABEL_KO[d.label] || ''}</span>${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+    if (d.prev) parts.push('<span style="color:#6B6862">종전 ' + esc(d.prev) + '</span>');   // 이 대회에서 세운 기록이면 종전 기록도
+    line.innerHTML = `<span style="color:${d.color};font-weight:800;margin-right:6px">${esc(d.label)}</span><span style="color:#5F5C56">${_REC_LABEL_KO[d.label] || ''}</span>${parts.length ? ' · ' + parts.join(' · ') : ''}`;
     line.hidden = false;
 }
 function _buildRecordsBannerHTML(records) {
@@ -2072,17 +2072,17 @@ function _buildRecordsBannerHTML(records) {
         chip('CR', '#27ae60', records.competition)
     ].filter(Boolean);
     if (parts.length === 0) return '';
-    return `<div class="record-banner-mobile" style="margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;padding:8px 12px;background:#fffbea;border:1px solid #f1d68a;border-radius:8px;">
+    return `<div class="record-banner-mobile" style="margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;padding:8px 12px;background:#FEF6DC;border:1px solid #f1d68a;border-radius:8px;">
         <span style="color:var(--text-muted);font-weight:600;white-space:nowrap;">기존 기록</span>
         <span class="record-chips${parts.length < 3 ? ' few' : ''}">${parts.join('')}</span>
-        <div class="record-detail-line" hidden style="flex-basis:100%;font-size:11px;line-height:1.4;padding-top:4px;border-top:1px dashed #EFC9BF;word-break:keep-all;"></div>
+        <div class="record-detail-line" hidden style="flex-basis:100%;font-size:12px;line-height:1.4;padding-top:4px;border-top:1px dashed #EFC9BF;word-break:keep-all;"></div>
     </div>`;
 }
 // 기록 값 옆 괄호 신기록 표기 (예: " (CR)" / " (NR, CR)")
 function _buildRecordBadgesHTML(newValNum) {
     const lbl = _recLabelText(newValNum);
     if (!lbl) return '';
-    return ` <span style="color:#27ae60;font-weight:700;">(${lbl.replace(/ /g, ', ')})</span>`;
+    return ` <span style="color:#17723F;font-weight:700;">(${lbl.replace(/ /g, ', ')})</span>`;
 }
 
 // 비고란용 신기록 라벨 텍스트 (예: "CR" 또는 "NR DR CR") — 깬 기록 전부
@@ -2268,7 +2268,7 @@ function renderLiveFieldDistResults(data) {
                         <td rowspan="2">${rankDisp}</td><td rowspan="2">${r.lane_number || '—'}</td>
                         <td style="text-align:left;">${r.name}</td><td><strong>${bib(r.bib_number)}</strong></td>
                         ${distCells}<td rowspan="2" class="best-cell att-col-best">${bestDisp}<div class="best-wind">${bestWindDisp}</div></td>
-                        <td rowspan="2" style="font-size:11px;${remarkStyle}">${remarkText}</td>
+                        <td rowspan="2" style="font-size:12px;${remarkStyle}">${remarkText}</td>
                     </tr><tr class="field-row2">
                         <td class="team-cell">${r.team || ''}</td><td></td>${windCells}
                     </tr>`;
@@ -2291,12 +2291,12 @@ function renderLiveFieldDistResults(data) {
                     const bestDisp2 = r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` : (r.best != null ? formatHeight(r.best) + _recBadges2 : '—');
                     const rankDisp2 = r.status_code ? '' : r.rank;
                     const remarkText2 = '';  // 신기록은 기록칸 괄호로 표시
-                    const remarkStyle2 = remarkText2 ? 'color:#27ae60;font-weight:700;' : '';
+                    const remarkStyle2 = remarkText2 ? 'color:#17723F;font-weight:700;' : '';
                     return `<tr>
                         <td>${rankDisp2}</td><td>${r.lane_number || '—'}</td>
-                        <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td><td><strong>${bib(r.bib_number)}</strong></td>
+                        <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td><td><strong>${bib(r.bib_number)}</strong></td>
                         ${distCells}<td class="att-col-best" style="font-weight:700;font-family:monospace;color:var(--green);">${bestDisp2}</td>
-                        <td style="font-size:11px;${remarkStyle2}">${remarkText2}</td>
+                        <td style="font-size:12px;${remarkStyle2}">${remarkText2}</td>
                     </tr>`;
                 }).join('')}</tbody></table>`;
         }
@@ -2347,19 +2347,19 @@ function renderLiveFieldHeightResults(data) {
         rows.forEach(r => { if (r.manual_rank != null) r.rank = r.manual_rank; });
 
         let thead = '<th>순위</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>';
-        hts.forEach(h2 => { thead += `<th style="font-size:10px;">${formatHeight(h2)}</th>`; });
+        hts.forEach(h2 => { thead += `<th style="font-size:12px;">${formatHeight(h2)}</th>`; });
         thead += '<th>최고</th><th>비고</th>';
         html += `<div class="rr-field-desktop"><table class="data-table" style="font-size:12px;">
             <thead><tr>${thead}</tr></thead>
             <tbody>${rows.map(r => {
                 let c = '';
-                hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; const cls = d[i] === 'O' ? 'color:var(--green)' : d[i] === 'X' ? 'color:var(--danger)' : 'color:var(--text-muted)'; m += `<span style="${cls};font-weight:700;">${mark}</span>`; } } c += `<td style="font-size:11px;">${m}</td>`; });
+                hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; const cls = d[i] === 'O' ? 'color:var(--green)' : d[i] === 'X' ? 'color:var(--danger)' : 'color:var(--text-muted)'; m += `<span style="${cls};font-weight:700;">${mark}</span>`; } } c += `<td style="font-size:12px;">${m}</td>`; });
                 const _rkDisp = r.isNM ? '' : r.rank;
                 const _hRecBadges = (!r.isNM && r.best != null) ? _buildRecordBadgesHTML(r.best) : '';
                 const _bestDisp = r.best != null ? (formatHeight(r.best) + _hRecBadges) : (r.isNM ? '<span class="sc-badge sc-NM">NM</span>' : '');
                 const _rmk = '';  // 신기록은 기록칸 괄호로 표시
-                const _rmkSt = _rmk ? 'color:#27ae60;font-weight:700;' : '';
-                return `<tr style="${r.best != null ? 'background:#f0fff4;' : ''}"><td>${_rkDisp}</td><td><strong>${bib(r.bib_number)}</strong></td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td>${c}<td style="font-weight:700;">${_bestDisp}</td><td style="font-size:11px;${_rmkSt}">${_rmk}</td></tr>`;
+                const _rmkSt = _rmk ? 'color:#17723F;font-weight:700;' : '';
+                return `<tr style="${r.best != null ? 'background:#E3F1E8;' : ''}"><td>${_rkDisp}</td><td><strong>${bib(r.bib_number)}</strong></td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>${c}<td style="font-weight:700;">${_bestDisp}</td><td style="font-size:12px;${_rmkSt}">${_rmk}</td></tr>`;
             }).join('')}</tbody></table></div>` + _rrFieldHeightList(rows, hts, { live: true, event: data.event });
     });
     return html || '<div style="color:var(--text-muted);">결과 없음</div>';
@@ -2392,7 +2392,7 @@ function renderLiveCombinedResults(data) {
             <div class="skeleton skeleton-text"></div>
             <div class="skeleton skeleton-text" style="width:85%;"></div>
             <div class="skeleton skeleton-text" style="width:70%;"></div>
-            <div style="text-align:center;padding:8px 0 0;color:var(--text-muted);font-size:11px;">혼성 경기 결과 불러오는 중…</div>
+            <div style="text-align:center;padding:8px 0 0;color:var(--text-muted);font-size:12px;">혼성 경기 결과 불러오는 중…</div>
         </div>
     </div>`;
 
@@ -2406,7 +2406,7 @@ function renderLiveCombinedResults(data) {
             const hdrCols = subDefs.map(se => {
                 const has = scores.some(s => s.sub_event_order === se.order && s.raw_record > 0);
                 const bg = se.order <= day1Max ? 'background:#f5f9ff;' : 'background:#fef5f7;';
-                return `<th style="font-size:11px;padding:2px 4px;white-space:nowrap;${bg}${has ? 'font-weight:700;' : 'color:#ccc;'}">${se.name}</th>`;
+                return `<th style="font-size:12px;padding:2px 4px;white-space:nowrap;${bg}${has ? 'font-weight:700;' : 'color:#B8B4AB;'}">${se.name}</th>`;
             }).join('');
 
             const rows = entries.map(e => {
@@ -2429,12 +2429,12 @@ function renderLiveCombinedResults(data) {
             container.innerHTML = `
                 ${_rrCombinedList(rows, subDefs, day1Max, { live: true, evt })}
                 <div class="rr-field-desktop"><div class="matrix-scroll-wrap" style="overflow-x:auto;">
-                    <table class="data-table" style="font-size:11px;">
+                    <table class="data-table" style="font-size:12px;">
                         <thead>
                         <tr>
                             <th colspan="4" style="border-bottom:none;"></th>
-                            <th colspan="${day1Count}" style="background:#f0f0f0;font-size:10px;font-weight:700;color:#6b6b6b;border-bottom:none;">Day 1</th>
-                            <th colspan="${day2Count}" style="background:#F1E3EC;font-size:10px;font-weight:700;color:#8E2A6B;border-bottom:none;">Day 2</th>
+                            <th colspan="${day1Count}" style="background:#F1EFEA;font-size:12px;font-weight:700;color:#5F5C56;border-bottom:none;">Day 1</th>
+                            <th colspan="${day2Count}" style="background:#F1E3EC;font-size:12px;font-weight:700;color:#8E2A6B;border-bottom:none;">Day 2</th>
                             <th style="border-bottom:none;"></th>
                         </tr>
                         <tr>
@@ -2447,31 +2447,31 @@ function renderLiveCombinedResults(data) {
                             const cells = subDefs.map(se => {
                                 const p = r.pts[se.order];
                                 if (!p || p.raw == null)
-                                    return `<td style="color:#ccc;font-size:10px;">—</td>`;
+                                    return `<td style="color:#B8B4AB;font-size:12px;">—</td>`;
                                 // <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#dc2626;" class="ui-emoji"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg> status_code (DNS/DNF/DQ/NM) 이 있으면 우선 표시.
                                 //     'X'/'PASS'/'-' 등 시도 마크 는 status_code 가 아닌 일부 레거시 데이터 이므로 화이트리스트만 채택.
                                 if (p.status_code && ['DNS','DNF','DQ','NM'].includes(p.status_code)) {
                                     const _sc = p.status_code;
                                     const _scColor = (_sc === 'DQ') ? '#a02050' : 'var(--danger)';
-                                    return `<td style="font-size:10px;color:${_scColor};font-weight:700;"><div>${_sc}</div><div style="color:var(--text-muted);font-size:11px;font-weight:400;">${p.points}pt</div></td>`;
+                                    return `<td style="font-size:12px;color:${_scColor};font-weight:700;"><div>${_sc}</div><div style="color:var(--text-muted);font-size:12px;font-weight:400;">${p.points}pt</div></td>`;
                                 }
                                 if (p.raw === 0 && p.points === 0)
-                                    return `<td style="font-size:10px;color:var(--danger);font-weight:700;">NM</td>`;
+                                    return `<td style="font-size:12px;color:var(--danger);font-weight:700;">NM</td>`;
                                 if (p.raw <= 0)
-                                    return `<td style="color:#ccc;font-size:10px;">—</td>`;
+                                    return `<td style="color:#B8B4AB;font-size:12px;">—</td>`;
                                 const isHt = se.key && (se.key.includes('high_jump') || se.key.includes('pole_vault'));
-                                const rec = se.unit === 's' ? formatTime(p.raw) : formatHeight(p.raw);                                return `<td style="font-size:10px;"><div>${rec}</div><div style="color:var(--primary);font-size:11px;">${p.points}</div></td>`;
+                                const rec = se.unit === 's' ? formatTime(p.raw) : formatHeight(p.raw);                                return `<td style="font-size:12px;"><div>${rec}</div><div style="color:var(--primary);font-size:12px;">${p.points}</div></td>`;
                             }).join('');
-                            return `<tr style="${r.total > 0 ? 'background:#f0fff4;' : ''}">
+                            return `<tr style="${r.total > 0 ? 'background:#E3F1E8;' : ''}">
                                 <td><strong>${r.rank}</strong></td><td><strong>${bib(r.bib_number)}</strong></td>
-                                <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:10px;">${r.team || ''}</td>
+                                <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                                 ${cells}
                                 <td><strong style="color:var(--primary);font-size:13px;">${r.total > 0 ? r.total : '—'}</strong></td>
                             </tr>`;
                         }).join('')}</tbody>
                     </table>
                 </div></div>
-                <p style="margin-top:6px;font-size:10px;color:var(--text-muted);">실시간 WA 점수 합산 | ${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')}</p>`;
+                <p style="margin-top:6px;font-size:12px;color:var(--text-muted);">실시간 WA 점수 합산 | ${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')}</p>`;
         } catch (e) {
             console.error('[combined live] 데이터 로드 실패:', e);
             const container = document.getElementById('live-combined-content');
@@ -2491,7 +2491,7 @@ function renderCombinedResults(data) {
             <div class="skeleton skeleton-text"></div>
             <div class="skeleton skeleton-text" style="width:85%;"></div>
             <div class="skeleton skeleton-text" style="width:70%;"></div>
-            <div style="text-align:center;padding:8px 0 0;color:var(--text-muted);font-size:11px;">${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')} 결과 불러오는 중…</div>
+            <div style="text-align:center;padding:8px 0 0;color:var(--text-muted);font-size:12px;">${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')} 결과 불러오는 중…</div>
         </div>
     </div>`;
 }
@@ -2509,7 +2509,7 @@ async function _loadCombinedResultsAsync(evt) {
         const hdrCols = subDefs.map(se => {
             const has = scores.some(s => s.sub_event_order === se.order && s.raw_record > 0);
             const bg = se.order <= day1Max ? 'background:#f5f9ff;' : 'background:#fef5f7;';
-            return `<th style="font-size:11px;padding:2px 4px;white-space:nowrap;${bg}${has ? 'font-weight:700;' : 'color:#ccc;'}" onclick="_cResultShowSub(${se.order})" title="클릭하여 세부기록 보기" class="clickable-th">${se.name}</th>`;
+            return `<th style="font-size:12px;padding:2px 4px;white-space:nowrap;${bg}${has ? 'font-weight:700;' : 'color:#B8B4AB;'}" onclick="_cResultShowSub(${se.order})" title="클릭하여 세부기록 보기" class="clickable-th">${se.name}</th>`;
         }).join('');
 
         const rows = entries.map(e => {
@@ -2535,22 +2535,22 @@ async function _loadCombinedResultsAsync(evt) {
         // Build sub-event tab buttons grouped by day
         const day1Tabs = subDefs.filter(se => se.order <= day1Max).map(se => {
             const has = scores.some(s => s.sub_event_order === se.order && s.raw_record > 0);
-            return `<button class="btn btn-sm btn-outline cr-sub-tab" data-order="${se.order}" onclick="_cResultShowSub(${se.order})" style="font-size:10px;padding:3px 8px;border-color:${has ? 'var(--primary)' : '#ddd'};color:${has ? 'var(--primary)' : '#aaa'};${has ? 'font-weight:700;' : ''}">${se.order}. ${se.name}${has ? ' \u2713' : ''}</button>`;
+            return `<button class="btn btn-sm btn-outline cr-sub-tab" data-order="${se.order}" onclick="_cResultShowSub(${se.order})" style="font-size:12px;padding:3px 8px;border-color:${has ? 'var(--primary)' : '#D6D3CB'};color:${has ? 'var(--primary)' : '#C4C0B7'};${has ? 'font-weight:700;' : ''}">${se.order}. ${se.name}${has ? ' \u2713' : ''}</button>`;
         }).join('');
         const day2Tabs = subDefs.filter(se => se.order > day1Max).map(se => {
             const has = scores.some(s => s.sub_event_order === se.order && s.raw_record > 0);
-            return `<button class="btn btn-sm btn-outline cr-sub-tab" data-order="${se.order}" onclick="_cResultShowSub(${se.order})" style="font-size:10px;padding:3px 8px;border-color:${has ? '#e53935' : '#ddd'};color:${has ? '#e53935' : '#aaa'};${has ? 'font-weight:700;' : ''}">${se.order}. ${se.name}${has ? ' \u2713' : ''}</button>`;
+            return `<button class="btn btn-sm btn-outline cr-sub-tab" data-order="${se.order}" onclick="_cResultShowSub(${se.order})" style="font-size:12px;padding:3px 8px;border-color:${has ? '#e53935' : '#D6D3CB'};color:${has ? '#e53935' : '#C4C0B7'};${has ? 'font-weight:700;' : ''}">${se.order}. ${se.name}${has ? ' \u2713' : ''}</button>`;
         }).join('');
 
         container.innerHTML = `
             ${_rrCombinedList(rows, subDefs, day1Max, { live: false, evt, scAttr: r => _scAttr(evt, r, r.total > 0 ? String(r.total) : '', r.rank, { marks: subDefs.map(se => { const p = r.pts[se.order]; if (!p || p.raw == null) return '—'; if (p.status_code && ['DNS','DNF','DQ','NM'].includes(p.status_code)) return p.status_code; if (p.raw === 0 && p.points === 0) return 'NM'; if (p.raw <= 0) return '—'; return se.unit === 's' ? formatTime(p.raw) : formatHeight(p.raw); }), marksPerRow: day1Max }) })}
             <div class="rr-field-desktop"><div class="matrix-scroll-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-                <table class="data-table sticky-leading" style="font-size:11px;">
+                <table class="data-table sticky-leading" style="font-size:12px;">
                     <thead>
                     <tr>
                         <th colspan="4" style="border-bottom:none;"></th>
-                        <th colspan="${day1Count}" style="background:#f0f0f0;font-size:10px;font-weight:700;color:#6b6b6b;border-bottom:none;">Day 1</th>
-                        <th colspan="${day2Count}" style="background:#F1E3EC;font-size:10px;font-weight:700;color:#8E2A6B;border-bottom:none;">Day 2</th>
+                        <th colspan="${day1Count}" style="background:#F1EFEA;font-size:12px;font-weight:700;color:#5F5C56;border-bottom:none;">Day 1</th>
+                        <th colspan="${day2Count}" style="background:#F1E3EC;font-size:12px;font-weight:700;color:#8E2A6B;border-bottom:none;">Day 2</th>
                         <th style="border-bottom:none;"></th>
                     </tr>
                     <tr>
@@ -2563,20 +2563,20 @@ async function _loadCombinedResultsAsync(evt) {
                         const cells = subDefs.map(se => {
                             const p = r.pts[se.order];
                             if (!p || p.raw == null)
-                                return `<td style="color:#ccc;font-size:10px;cursor:pointer;" onclick="_cResultShowSub(${se.order})">—</td>`;
+                                return `<td style="color:#B8B4AB;font-size:12px;cursor:pointer;" onclick="_cResultShowSub(${se.order})">—</td>`;
                             // <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#dc2626;" class="ui-emoji"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg> status_code 는 화이트리스트(DNS/DNF/DQ/NM)만 인정.
                             if (p.status_code && ['DNS','DNF','DQ','NM'].includes(p.status_code)) {
                                 const _sc = p.status_code;
                                 const _scColor = (_sc === 'DQ') ? '#a02050' : 'var(--danger)';
-                                return `<td style="font-size:10px;cursor:pointer;color:${_scColor};font-weight:700;" onclick="_cResultShowSub(${se.order})"><div>${_sc}</div><div style="color:var(--text-muted);font-size:11px;font-weight:400;">${p.points}pt</div></td>`;
+                                return `<td style="font-size:12px;cursor:pointer;color:${_scColor};font-weight:700;" onclick="_cResultShowSub(${se.order})"><div>${_sc}</div><div style="color:var(--text-muted);font-size:12px;font-weight:400;">${p.points}pt</div></td>`;
                             }
                             if (p.raw === 0 && p.points === 0)
-                                return `<td style="font-size:10px;cursor:pointer;color:var(--danger);font-weight:700;" onclick="_cResultShowSub(${se.order})">NM</td>`;
+                                return `<td style="font-size:12px;cursor:pointer;color:var(--danger);font-weight:700;" onclick="_cResultShowSub(${se.order})">NM</td>`;
                             if (p.raw <= 0)
-                                return `<td style="color:#ccc;font-size:10px;cursor:pointer;" onclick="_cResultShowSub(${se.order})">—</td>`;
+                                return `<td style="color:#B8B4AB;font-size:12px;cursor:pointer;" onclick="_cResultShowSub(${se.order})">—</td>`;
                             const isHt = se.key && (se.key.includes('high_jump') || se.key.includes('pole_vault'));
                             const rec = se.unit === 's' ? formatTime(p.raw) : formatHeight(p.raw);
-                            return `<td style="font-size:10px;cursor:pointer;" onclick="_cResultShowSub(${se.order})"><div>${rec}</div><div style="color:var(--primary);font-size:11px;">${p.points}</div></td>`;
+                            return `<td style="font-size:12px;cursor:pointer;" onclick="_cResultShowSub(${se.order})"><div>${rec}</div><div style="color:var(--primary);font-size:12px;">${p.points}</div></td>`;
                         }).join('');
                         // SNS 카드용: 세부 기록을 종목명 없이 순서대로만 (표 셀과 같은 판정 순서)
                         const scMarks = subDefs.map(se => {
@@ -2589,22 +2589,22 @@ async function _loadCombinedResultsAsync(evt) {
                         });
                         const scAttr = _scAttr(evt, r, r.total > 0 ? String(r.total) : '', r.rank,
                             { marks: scMarks, marksPerRow: day1Max });
-                        return `<tr style="${r.total > 0 ? 'background:#f0fff4;' : ''}"${scAttr}>
+                        return `<tr style="${r.total > 0 ? 'background:#E3F1E8;' : ''}"${scAttr}>
                             <td><strong>${r.rank}</strong></td><td><strong>${bib(r.bib_number)}</strong></td>
-                            <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:10px;">${r.team || ''}</td>
+                            <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                             ${cells}
                             <td><strong style="color:var(--primary);font-size:13px;">${r.total > 0 ? r.total : '—'}</strong></td>
                         </tr>`;
                     }).join('')}</tbody>
                 </table>
             </div></div>
-            <p style="margin-top:6px;font-size:10px;color:var(--text-muted);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')} 최종 결과 | WA 점수 합산 · 종목명 클릭 시 세부기록 표시</p>
+            <p style="margin-top:6px;font-size:12px;color:var(--text-muted);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${evt.name || (evt.gender === 'M' ? '10종경기' : '7종경기')} 최종 결과 | WA 점수 합산 · 종목명 클릭 시 세부기록 표시</p>
             <div style="margin-top:12px;padding-top:10px;border-top:2px solid var(--border);">
                 <div style="font-weight:700;font-size:13px;margin-bottom:6px;">종목별 세부기록</div>
                 <div style="margin-bottom:4px;">
-                    <div style="font-size:10px;font-weight:600;color:#6b6b6b;margin-bottom:2px;">Day 1</div>
+                    <div style="font-size:12px;font-weight:600;color:#5F5C56;margin-bottom:2px;">Day 1</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">${day1Tabs}</div>
-                    <div style="font-size:10px;font-weight:600;color:#8E2A6B;margin-bottom:2px;">Day 2</div>
+                    <div style="font-size:12px;font-weight:600;color:#8E2A6B;margin-bottom:2px;">Day 2</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;">${day2Tabs}</div>
                 </div>
                 <div id="cr-sub-detail" style="min-height:60px;"></div>
@@ -2629,7 +2629,7 @@ async function _cResultShowSub(order) {
 
     // Highlight active tab
     document.querySelectorAll('.cr-sub-tab').forEach(b => {
-        b.style.background = +b.dataset.order === order ? '#f0f0f0' : '';
+        b.style.background = +b.dataset.order === order ? '#F1EFEA' : '';
         b.style.fontWeight = +b.dataset.order === order ? '800' : '';
     });
 
@@ -2652,7 +2652,7 @@ async function _cResultShowSub(order) {
         const heatEntries = await API.getHeatEntries(heatId);
         const cat = dbSub.category;
 
-        let html = `<div style="font-weight:700;font-size:13px;margin-bottom:6px;">${order}. ${seDef.name} <span style="font-size:11px;color:var(--text-muted);">(${cat})</span></div>`;
+        let html = `<div style="font-weight:700;font-size:13px;margin-bottom:6px;">${order}. ${seDef.name} <span style="font-size:12px;color:var(--text-muted);">(${cat})</span></div>`;
 
         if (cat === 'track') {
             const results = await API.getResults(heatId);
@@ -2679,9 +2679,9 @@ async function _cResultShowSub(order) {
             html += `<table class="data-table" style="font-size:12px;"><thead><tr>
                 <th style="width:40px;">순위</th><th style="width:50px;">BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>
                 <th style="width:100px;">기록</th><th style="width:60px;">WA점수</th>
-            </tr></thead><tbody>${rows.map(r => `<tr style="${r.time_seconds ? 'background:#f0fff4;' : ''}">
+            </tr></thead><tbody>${rows.map(r => `<tr style="${r.time_seconds ? 'background:#E3F1E8;' : ''}">
                 <td>${r.rank}</td><td><strong>${bib(r.bib_number)}</strong></td>
-                <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td>
+                <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                 <td style="font-family:monospace;font-weight:600;">${r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` : (r.time_seconds != null ? formatTime(r.time_seconds) : '—')}</td>
                 <td style="color:var(--primary);font-weight:600;">${r.wa_points != null ? r.wa_points : '—'}</td>
             </tr>`).join('')}</tbody></table>`;
@@ -2731,7 +2731,7 @@ async function _cResultShowSub(order) {
             const maxAttempts = Math.max(1, ...athRows.map(r => r.attempts.length));
             const attHdr = Array.from({length: maxAttempts}, (_, i) => {
                 const attCls = (i === 0 ? 'att-col-first ' : '') + ((i + 1) % 2 === 1 ? 'att-col-odd' : 'att-col-even');
-                return `<th class="${attCls}" style="width:55px;font-size:10px;">${i+1}차</th>`;
+                return `<th class="${attCls}" style="width:55px;font-size:12px;">${i+1}차</th>`;
             }).join('');
             html += `<table class="data-table field-table" style="font-size:12px;"><thead><tr>
                 <th style="width:35px;">순위</th><th style="width:50px;">BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>
@@ -2740,7 +2740,7 @@ async function _cResultShowSub(order) {
                 const attCells = Array.from({length: maxAttempts}, (_, i) => {
                     const attCls = (i === 0 ? 'att-col-first ' : '') + ((i + 1) % 2 === 1 ? 'att-col-odd' : 'att-col-even');
                     const att = r.attempts.find(a => a.attempt_number === (i + 1));
-                    if (!att) return `<td class="${attCls}" style="color:#ccc;">—</td>`;
+                    if (!att) return `<td class="${attCls}" style="color:#B8B4AB;">—</td>`;
                     if (att.distance_meters === 0) return `<td class="${attCls}"><span class="foul-mark">X</span></td>`;
                     if (att.distance_meters < 0) return `<td class="${attCls}"><span class="pass-mark">-</span></td>`;
                     return `<td class="${attCls}" style="font-family:monospace;">${att.distance_meters ? formatHeight(att.distance_meters) : '—'}</td>`;
@@ -2748,7 +2748,7 @@ async function _cResultShowSub(order) {
                 const bestDisp = r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` : (r.best ? formatHeight(r.best) : '—');
                 return `<tr>
                     <td>${r.rank}</td><td><strong>${bib(r.bib_number)}</strong></td>
-                    <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td>
+                    <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                     ${attCells}
                     <td class="att-col-best" style="font-weight:700;">${bestDisp}</td>
                     <td style="color:var(--primary);font-weight:600;">${r.wa_points != null ? r.wa_points : '—'}</td>
@@ -2793,21 +2793,21 @@ async function _cResultShowSub(order) {
                 if (!sc) sc = scores.find(s => s.bib_number === r.bib_number && s.sub_event_order === order);
                 r.wa_points = sc ? (sc.wa_points ?? 0) : null;
             });
-            const hHdr = heights.map(h => `<th style="font-size:10px;min-width:40px;">${formatHeight(h)}</th>`).join('');
+            const hHdr = heights.map(h => `<th style="font-size:12px;min-width:40px;">${formatHeight(h)}</th>`).join('');
             html += `<table class="data-table" style="font-size:12px;"><thead><tr>
                 <th style="width:35px;">순위</th><th style="width:50px;">BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>
                 ${hHdr}<th style="width:55px;">최고</th><th style="width:55px;">WA점수</th>
             </tr></thead><tbody>${athRows.map(r => {
                 const hCells = heights.map(h => {
                     const marks = r.attempts[h];
-                    if (!marks || marks.length === 0) return '<td style="color:#ccc;">—</td>';
+                    if (!marks || marks.length === 0) return '<td style="color:#B8B4AB;">—</td>';
                     const str = marks.join('');
                     const color = str.includes('O') ? '#B8432A' : '#B4232C';
-                    return `<td style="font-size:11px;font-weight:600;color:${color};">${str}</td>`;
+                    return `<td style="font-size:12px;font-weight:600;color:${color};">${str}</td>`;
                 }).join('');
-                return `<tr style="${r.maxCleared ? 'background:#f0fff4;' : ''}">
+                return `<tr style="${r.maxCleared ? 'background:#E3F1E8;' : ''}">
                     <td>${r.rank}</td><td><strong>${bib(r.bib_number)}</strong></td>
-                    <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team || ''}</td>
+                    <td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team || ''}</td>
                     ${hCells}
                     <td style="font-weight:700;">${r.maxCleared ? formatHeight(r.maxCleared) : '—'}</td>
                     <td style="color:var(--primary);font-weight:600;">${r.wa_points != null ? r.wa_points : '—'}</td>
@@ -2990,7 +2990,7 @@ function _rrFieldDistList(rows, needsWind, opts) {
             const v = r.att[i];
             const has = v != null, foul = has && v === 0, pass = has && v < 0;
             const cls = ['rr-att-c', i === bestIdx ? 'best' : '', foul ? 'x' : '', pass ? 'pass' : '', !has ? 'empty' : ''].filter(Boolean).join(' ');
-            const val = has ? (foul ? '×' : (pass ? '–' : formatHeight(v))) : '–';
+            const val = has ? (foul ? 'X' : (pass ? '–' : formatHeight(v))) : '–';   // 파울 표기는 어디서나 X (곱셈 기호 × 아님)
             const wind = needsWind ? `<small>${(has && !foul && !pass && r.attWind[i] != null) ? formatWind(r.attWind[i]) : '&nbsp;'}</small>` : '';
             cells += `<div class="${cls}"><span class="n">${i}</span>${val}${wind}</div>`;
         }
@@ -3213,7 +3213,7 @@ function renderFieldDistResults(data) {
                         <td rowspan="2">${rkDisp}</td><td rowspan="2">${r.lane_number || '—'}</td>
                         <td style="text-align:left;">${r.name}</td><td><strong>${bib(r.bib_number)}</strong></td>
                         ${distCells}<td rowspan="2" class="best-cell att-col-best">${bestDisp}<div class="best-wind">${bestWindDisp}</div></td>
-                        <td rowspan="2" style="font-size:11px;${rmkSt}">${rmk}</td>
+                        <td rowspan="2" style="font-size:12px;${rmkSt}">${rmk}</td>
                     </tr><tr class="field-row2">
                         <td class="team-cell">${r.team || ''}</td><td></td>${windCells}
                     </tr>`;
@@ -3224,13 +3224,13 @@ function renderFieldDistResults(data) {
                     <th class="att-col-first att-col-odd">1</th><th class="att-col-even">2</th><th class="att-col-odd">3</th><th class="att-col-even">4</th><th class="att-col-odd">5</th><th class="att-col-even">6</th><th class="att-col-best">BEST</th><th>비고</th></tr></thead>
                 <tbody>${rows.map(r => {
                     let c = '';
-                    for (let i = 1; i <= 6; i++) { const attCls = (i === 1 ? 'att-col-first ' : '') + (i % 2 === 1 ? 'att-col-odd' : 'att-col-even'); const v = r.att[i]; c += `<td class="${attCls}" style="font-family:monospace;font-size:11px;">${v != null ? (v === 0 ? '<span class="foul-mark">X</span>' : (v < 0 ? '<span class="pass-mark">-</span>' : formatHeight(v))) : ''}</td>`; }
+                    for (let i = 1; i <= 6; i++) { const attCls = (i === 1 ? 'att-col-first ' : '') + (i % 2 === 1 ? 'att-col-odd' : 'att-col-even'); const v = r.att[i]; c += `<td class="${attCls}" style="font-family:monospace;font-size:12px;">${v != null ? (v === 0 ? '<span class="foul-mark">X</span>' : (v < 0 ? '<span class="pass-mark">-</span>' : formatHeight(v))) : ''}</td>`; }
                     const bestDisp2 = r.status_code ? `<span class="sc-badge sc-${r.status_code}">${r.status_code}</span>` : (r.best != null ? formatHeight(r.best) + _buildRecordBadgesHTML(r.best) : '—');
                     const rkDisp2 = r.status_code ? '' : r.rank;
                     const rmk2 = '';  // 신기록은 기록칸 괄호로 표시
-                    const rmkSt2 = rmk2 ? 'color:#27ae60;font-weight:700;' : '';
+                    const rmkSt2 = rmk2 ? 'color:#17723F;font-weight:700;' : '';
                     const _scRec2 = (!r.status_code && r.best != null) ? formatHeight(r.best) : '';
-                    return `<tr${_scAttr(data.event, r, _scRec2, typeof r.rank === 'number' ? r.rank : null)}><td>${rkDisp2}</td><td>${bib(r.bib_number)}</td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team||''}</td>${c}<td class="att-col-best" style="font-weight:700;">${bestDisp2}</td><td style="font-size:11px;${rmkSt2}">${rmk2}</td></tr>`;
+                    return `<tr${_scAttr(data.event, r, _scRec2, typeof r.rank === 'number' ? r.rank : null)}><td>${rkDisp2}</td><td>${bib(r.bib_number)}</td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team||''}</td>${c}<td class="att-col-best" style="font-weight:700;">${bestDisp2}</td><td style="font-size:12px;${rmkSt2}">${rmk2}</td></tr>`;
                 }).join('')}</tbody></table>`;
         }
         html += '</div>' + _rrFieldDistList(rows, needsWind, { live: false, event: data.event });
@@ -3274,18 +3274,18 @@ function renderFieldHeightResults(data) {
         rows.forEach(r => { if (r.manual_rank != null) r.rank = r.manual_rank; });
 
         let thead = '<th>순위</th><th>BIB</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>';
-        hts.forEach(h2 => { thead += `<th style="font-size:10px;">${formatHeight(h2)}</th>`; });
+        hts.forEach(h2 => { thead += `<th style="font-size:12px;">${formatHeight(h2)}</th>`; });
         thead += '<th>최고</th><th>비고</th>';
         html += `<div class="rr-field-desktop"><table class="data-table" style="font-size:13px;">
             <thead><tr>${thead}</tr></thead>
             <tbody>${rows.map(r => {
                 let c = '';
-                hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; m += mark; } } c += `<td style="font-size:11px;">${m}</td>`; });
+                hts.forEach(h2 => { const d = r.hd[h2] || {}; let m = ''; for (let i = 1; i <= 3; i++) { if (d[i]) { const mark = d[i] === 'PASS' ? '-' : d[i]; m += mark; } } c += `<td style="font-size:12px;">${m}</td>`; });
                 const bestDisp3 = r.best != null ? (formatHeight(r.best) + _buildRecordBadgesHTML(r.best)) : (r.isNM ? '<span class="sc-badge sc-NM">NM</span>' : '');
                 const rmk3 = '';  // 신기록은 기록칸 괄호로 표시
-                const rmkSt3 = rmk3 ? 'color:#27ae60;font-weight:700;' : '';
+                const rmkSt3 = rmk3 ? 'color:#17723F;font-weight:700;' : '';
                 const _scRec3 = (!r.isNM && r.best != null) ? formatHeight(r.best) : '';
-                return `<tr${_scAttr(data.event, r, _scRec3, typeof r.rank === 'number' ? r.rank : null)}><td>${r.isNM ? '' : r.rank}</td><td>${bib(r.bib_number)}</td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:11px;">${r.team||''}</td>${c}<td style="font-weight:700;">${bestDisp3}</td><td style="font-size:11px;${rmkSt3}">${rmk3}</td></tr>`;
+                return `<tr${_scAttr(data.event, r, _scRec3, typeof r.rank === 'number' ? r.rank : null)}><td>${r.isNM ? '' : r.rank}</td><td>${bib(r.bib_number)}</td><td style="text-align:left;">${r.name}</td><td style="text-align:left;font-size:12px;">${r.team||''}</td>${c}<td style="font-weight:700;">${bestDisp3}</td><td style="font-size:12px;${rmkSt3}">${rmk3}</td></tr>`;
             }).join('')}</tbody></table></div>` + _rrFieldHeightList(rows, hts, { live: false, event: data.event });
     });
     return html || '<div style="color:var(--text-muted);">결과 없음</div>';
@@ -3329,13 +3329,13 @@ function openPacingPopup(eventName) {
 
     // Notice
     if (cfg.notice) {
-        html += `<div style="width:100%;box-sizing:border-box;background:#F6E4DF;border:1px solid #F6E4DF;border-radius:6px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:#B8432A;">${cfg.notice}</div>`;
+        html += `<div style="width:100%;box-sizing:border-box;background:#F6E4DF;border:1px solid #F6E4DF;border-radius:6px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:#A63E26;">${cfg.notice}</div>`;
     }
 
     // Color cards
     if (cfg.colors && cfg.colors.length > 0) {
         cfg.colors.forEach(c => {
-            const cm = _PACING_COLOR_MAP[c.color_key] || { label: c.color_key, hex: '#ccc', textColor: '#333' };
+            const cm = _PACING_COLOR_MAP[c.color_key] || { label: c.color_key, hex: '#D6D3CB', textColor: '#333' };
             const totalTime = c.segments.reduce((sum, seg) => sum + (seg.lap_seconds || 0), 0);
 
             // Build cumulative breakdown
@@ -3347,7 +3347,7 @@ function openPacingPopup(eventName) {
                 return { dist: cumDist, cum: cumTime, lap: seg.lap_seconds, segDist: seg.distance_meters };
             });
 
-            const popupBorder = cm.hex === '#ffffff' ? '#cbd5e1' : cm.hex;
+            const popupBorder = cm.hex === '#ffffff' ? '#D6D3CB' : cm.hex;
             const popupDotBorder = cm.hex === '#ffffff' ? '#9ca3af' : 'rgba(0,0,0,.1)';
             // width:100%+box-sizing — overflow-x:auto 컨테이너(result-panel-body) 안에서
             // iOS Safari 가 카드를 내용 폭으로 줄여(shrink-wrap) 우측 여백이 생기는 문제 방지
@@ -3356,27 +3356,27 @@ function openPacingPopup(eventName) {
                     <span style="background:${cm.hex};width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid ${popupDotBorder};flex-shrink:0;"></span>
                     <span style="font-weight:700;font-size:15px;color:${cm.ink || cm.hex};">${cm.label}</span>
                     <span style="font-family:monospace;font-weight:700;font-size:18px;margin-left:auto;">${_fmtPacingTime(totalTime)}</span>
-                    ${totalTime >= 60 ? `<span style="font-size:11px;color:var(--text-muted);margin-left:4px;">(${Math.round(totalTime)}초)</span>` : ''}
+                    ${totalTime >= 60 ? `<span style="font-size:12px;color:var(--text-muted);margin-left:4px;">(${Math.round(totalTime)}초)</span>` : ''}
                 </div>`;
 
             if (c.remark) {
-                html += `<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">… ${c.remark}</div>`;
+                html += `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">… ${c.remark}</div>`;
             }
 
             // Show cumulative splits table
             if (splits.length > 1) {
-                const headerBg = cm.hex === '#ffffff' ? '#e5e7eb' : `${cm.hex}22`;
+                const headerBg = cm.hex === '#ffffff' ? '#E4E1DA' : `${cm.hex}22`;
                 html += `<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;">
                     <thead><tr style="background:${headerBg};">
-                        <th style="padding:3px 8px;text-align:left;font-size:11px;">구간</th>
-                        <th style="padding:3px 8px;text-align:right;font-size:11px;">랩</th>
-                        <th style="padding:3px 8px;text-align:right;font-size:11px;">누적</th>
+                        <th style="padding:3px 8px;text-align:left;font-size:12px;">구간</th>
+                        <th style="padding:3px 8px;text-align:right;font-size:12px;">랩</th>
+                        <th style="padding:3px 8px;text-align:right;font-size:12px;">누적</th>
                     </tr></thead><tbody>`;
                 splits.forEach(sp => {
                     html += `<tr>
-                        <td style="padding:3px 8px;border-bottom:1px solid #f0f0f0;">${sp.dist}m</td>
-                        <td style="padding:3px 8px;text-align:right;border-bottom:1px solid #f0f0f0;font-family:monospace;">${_fmtPacingTime(sp.lap)}${sp.lap >= 60 ? `<span style="font-size:10px;color:var(--text-muted);"> (${Math.round(sp.lap)}초)</span>` : ''}</td>
-                        <td style="padding:3px 8px;text-align:right;border-bottom:1px solid #f0f0f0;font-family:monospace;font-weight:600;">${_fmtPacingTime(sp.cum)}${sp.cum >= 60 ? `<span style="font-size:10px;color:var(--text-muted);"> (${Math.round(sp.cum)}초)</span>` : ''}</td>
+                        <td style="padding:3px 8px;border-bottom:1px solid #F1EFEA;">${sp.dist}m</td>
+                        <td style="padding:3px 8px;text-align:right;border-bottom:1px solid #F1EFEA;font-family:monospace;">${_fmtPacingTime(sp.lap)}${sp.lap >= 60 ? `<span style="font-size:12px;color:var(--text-muted);"> (${Math.round(sp.lap)}초)</span>` : ''}</td>
+                        <td style="padding:3px 8px;text-align:right;border-bottom:1px solid #F1EFEA;font-family:monospace;font-weight:600;">${_fmtPacingTime(sp.cum)}${sp.cum >= 60 ? `<span style="font-size:12px;color:var(--text-muted);"> (${Math.round(sp.cum)}초)</span>` : ''}</td>
                     </tr>`;
                 });
                 html += `</tbody></table>`;
@@ -3427,7 +3427,7 @@ async function openRosterModal(eventId, eventName) {
 
     const _rb = _rosterBox(overlay, 520);
     overlay.innerHTML = `<div style="background:#fff;${_rb.box}display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden;">${_rb.handle}
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(135deg,#F6E4DF,#f1f8e9);border-bottom:1px solid #EFC9BF;flex-shrink:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(135deg,#F6E4DF,#E3F1E8);border-bottom:1px solid #EFC9BF;flex-shrink:0;">
             <div>
                 <div style="font-weight:800;font-size:15px;color:#B8432A;">스타트 리스트</div>
                 <div style="font-size:12px;color:#B8432A;margin-top:2px;">${gL} ${eventName} ${roundL}</div>
@@ -3524,47 +3524,47 @@ async function loadRosterModalData(eventId) {
             const hasSubGroup = entries.some(e => e.sub_group);
             const hasBib = entries.some(e => e.bib_number);   // 국제대회는 배번이 없어 열을 뺀다
 
-            html += `<div style="border-bottom:1.5px solid #e8e8e8;">`;
-            html += `<div style="padding:8px 14px;background:#fafafa;display:flex;align-items:center;justify-content:space-between;">`;
-            html += `<span style="font-weight:700;font-size:13px;color:#333;">${hLabel}</span>`;
+            html += `<div style="border-bottom:1.5px solid #E4E1DA;">`;
+            html += `<div style="padding:8px 14px;background:#FAF9F6;display:flex;align-items:center;justify-content:space-between;">`;
+            html += `<span style="font-weight:700;font-size:13px;color:#4A4743;">${hLabel}</span>`;
             // 소집 상태 뱃지
             if (showCallroomStatus) {
                 if (allChecked) {
-                    html += `<span style="font-size:10px;background:#C24A2E;color:#fff;padding:2px 8px;border-radius:10px;font-weight:600;">소집 완료 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg></span>`;
+                    html += `<span style="font-size:12px;background:#C24A2E;color:#fff;padding:2px 8px;border-radius:10px;font-weight:600;">소집 완료 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#16a34a;" class="ui-emoji"><polyline points="20 6 9 17 4 12"/></svg></span>`;
                 } else if (cntChecked > 0 || cntNoShow > 0) {
-                    html += `<span style="font-size:10px;color:#555;">`;
+                    html += `<span style="font-size:12px;color:#5F5C56;">`;
                     html += `<span style="color:#B8432A;font-weight:700;">출석 ${cntChecked}</span>`;
                     if (cntPending > 0) html += ` · <span style="color:#B8432A;font-weight:700;">대기 ${cntPending}</span>`;
-                    if (cntNoShow > 0) html += ` · <span style="color:#f44336;font-weight:700;">불참 ${cntNoShow}</span>`;
+                    if (cntNoShow > 0) html += ` · <span style="color:#B4232C;font-weight:700;">불참 ${cntNoShow}</span>`;
                     html += `</span>`;
                 } else {
-                    html += `<span style="font-size:10px;color:#999;">대기 ${entries.length}명</span>`;
+                    html += `<span style="font-size:12px;color:#6B6862;">대기 ${entries.length}명</span>`;
                 }
             } else {
-                html += `<span style="font-size:11px;color:#999;">${entries.length}명</span>`;
+                html += `<span style="font-size:12px;color:#6B6862;">${entries.length}명</span>`;
             }
             html += `</div>`;
             // table-layout:fixed + 열폭 고정 → 조가 여러 테이블이어도 열 위치 정렬 통일.
             //   소속은 남은 폭을 차지하고, 긴 팀명은 줄바꿈(word-break)으로 다음 줄로.
             html += `<table class="fill-table" style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;">`;
-            html += `<thead><tr style="background:#f5f5f5;border-bottom:1px solid #e0e0e0;">`;
+            html += `<thead><tr style="background:#F1EFEA;border-bottom:1px solid #E4E1DA;">`;
             const isField = _sub ? ['field_distance', 'field_height'].includes(_sub.category) : isFieldEvt;
-            html += `<th style="padding:5px 8px;text-align:center;width:42px;font-weight:600;color:#777;">${isField ? '순서' : '레인'}</th>`;
-            if (hasBib) html += `<th style="padding:5px 8px;text-align:center;width:50px;font-weight:600;color:#777;">배번</th>`;
-            if (hasSubGroup) html += `<th style="padding:5px 8px;text-align:center;width:42px;font-weight:600;color:#777;">그룹</th>`;
+            html += `<th style="padding:5px 8px;text-align:center;width:42px;font-weight:600;color:#6B6862;">${isField ? '순서' : '레인'}</th>`;
+            if (hasBib) html += `<th style="padding:5px 8px;text-align:center;width:50px;font-weight:600;color:#6B6862;">배번</th>`;
+            if (hasSubGroup) html += `<th style="padding:5px 8px;text-align:center;width:42px;font-weight:600;color:#6B6862;">그룹</th>`;
             //   이름은 keep-all 만 두면 폭을 넘는 긴 이름(외국인 선수 등)이 소속 열 위로 겹쳐 그려짐
             //   → 이름 열을 표 폭의 24%(데스크톱 ≈125px, 9자까지 한 줄)로 넓히고, 그래도 넘치면
             //     overflow-wrap:anywhere 로 셀 안에서 줄바꿈. 소속은 남은 폭(≈250px)이라 상태 열을 침범하지 않음.
             if (spot) {
                 const phone = window.innerWidth < 640;   // 폰: PB·SB 를 이름 아래 한 줄로 (열이 좁아 두 줄로 잘리던 것)
-                html += `<th style="padding:5px 6px;text-align:left;width:${phone ? 46 : 54}px;font-weight:600;color:#777;">국가</th>`;
-                html += `<th style="padding:5px 8px;text-align:left;font-weight:600;color:#777;">이름</th>`;
-                if (!phone) html += `<th style="padding:5px 8px;text-align:right;width:92px;font-weight:600;color:#777;">PB · SB</th>`;
+                html += `<th style="padding:5px 6px;text-align:left;width:${phone ? 46 : 54}px;font-weight:600;color:#6B6862;">국가</th>`;
+                html += `<th style="padding:5px 8px;text-align:left;font-weight:600;color:#6B6862;">이름</th>`;
+                if (!phone) html += `<th style="padding:5px 8px;text-align:right;width:92px;font-weight:600;color:#6B6862;">PB · SB</th>`;
             } else {
-                html += `<th style="padding:5px 8px;text-align:left;width:24%;font-weight:600;color:#777;">이름</th>`;
-                html += `<th style="padding:5px 8px;text-align:left;font-weight:600;color:#777;">소속</th>`;
+                html += `<th style="padding:5px 8px;text-align:left;width:24%;font-weight:600;color:#6B6862;">이름</th>`;
+                html += `<th style="padding:5px 8px;text-align:left;font-weight:600;color:#6B6862;">소속</th>`;
             }
-            if (showCallroomStatus) html += `<th style="padding:5px 8px;text-align:center;width:48px;font-weight:600;color:#777;">상태</th>`;
+            if (showCallroomStatus) html += `<th style="padding:5px 8px;text-align:center;width:48px;font-weight:600;color:#6B6862;">상태</th>`;
             html += `</tr></thead><tbody>`;
 
             // 정렬: 그룹 있으면 A → B → null, 같은 그룹 안에선 레인 순
@@ -3583,18 +3583,18 @@ async function loadRosterModalData(eventId) {
                 const curGroup = hasSubGroup ? (e.sub_group || '') : null;
                 // 그룹 경계 행 (A → B 사이)
                 if (hasSubGroup && prevGroup !== null && curGroup !== prevGroup) {
-                    html += `<tr><td colspan="${(hasBib ? 4 : 3) + (spot ? 1 : 0) + (showCallroomStatus?1:0) + (hasSubGroup?1:0)}" style="padding:3px 8px;background:#fafafa;border-top:1.5px dashed #d0c89a;font-size:10px;color:#8b6914;text-align:left;font-weight:700;">${curGroup ? curGroup + ' 그룹' : '미지정'}</td></tr>`;
+                    html += `<tr><td colspan="${(hasBib ? 4 : 3) + (spot ? 1 : 0) + (showCallroomStatus?1:0) + (hasSubGroup?1:0)}" style="padding:3px 8px;background:#FAF9F6;border-top:1.5px dashed #d0c89a;font-size:12px;color:#8A5A00;text-align:left;font-weight:700;">${curGroup ? curGroup + ' 그룹' : '미지정'}</td></tr>`;
                 } else if (hasSubGroup && prevGroup === null) {
                     // 첫 그룹도 라벨 표시
-                    html += `<tr><td colspan="${(hasBib ? 4 : 3) + (spot ? 1 : 0) + (showCallroomStatus?1:0) + (hasSubGroup?1:0)}" style="padding:3px 8px;background:#fafafa;border-top:1.5px solid #d0c89a;font-size:10px;color:#8b6914;text-align:left;font-weight:700;">${curGroup ? curGroup + ' 그룹' : '미지정'}</td></tr>`;
+                    html += `<tr><td colspan="${(hasBib ? 4 : 3) + (spot ? 1 : 0) + (showCallroomStatus?1:0) + (hasSubGroup?1:0)}" style="padding:3px 8px;background:#FAF9F6;border-top:1.5px solid #d0c89a;font-size:12px;color:#8A5A00;text-align:left;font-weight:700;">${curGroup ? curGroup + ' 그룹' : '미지정'}</td></tr>`;
                 }
                 prevGroup = curGroup;
 
                 // 상태별 행 배경색
                 const isSpot = !!(spot && e.team === spot);
-                const rowBg = e.status === 'no_show' ? 'background:#fff5f5;' : e.status === 'checked_in' ? 'background:#f1f8e9;' : isSpot ? 'background:#FBF1EE;' : '';
-                html += `<tr style="border-bottom:1px solid #f0f0f0;${rowBg}">`;
-                html += `<td style="padding:5px 8px;text-align:center;color:#555;">${e.lane_number || '-'}</td>`;
+                const rowBg = e.status === 'no_show' ? 'background:#F9E3E5;' : e.status === 'checked_in' ? 'background:#E3F1E8;' : isSpot ? 'background:#FBF1EE;' : '';
+                html += `<tr style="border-bottom:1px solid #F1EFEA;${rowBg}">`;
+                html += `<td style="padding:5px 8px;text-align:center;color:#5F5C56;">${e.lane_number || '-'}</td>`;
                 if (hasBib) html += `<td style="padding:5px 8px;text-align:center;font-weight:700;">${e.bib_number || '-'}</td>`;
                 if (hasSubGroup) {
                     const g = e.sub_group;
@@ -3605,17 +3605,17 @@ async function loadRosterModalData(eventId) {
                 //   → 긴 이름(비웨사다니엘가사마)이 소속 열에 겹침. 인라인 white-space:normal 로 되돌리고(인라인이 우선)
                 //   폭이 모자라면 음절 단위로 줄바꿈(word-break:normal + overflow-wrap:anywhere).
                 if (spot) {
-                    html += `<td style="padding:7px 6px;text-align:left;font-weight:800;font-size:11px;color:${isSpot ? '#B8432A' : '#555'};white-space:nowrap;">${isSpot && spot === 'KOR' ? PaceIcons.svg('flagKR', { size: 22, style: 'vertical-align:-5px' }) : escT(e.team || '')}</td>`;
-                    html += `<td style="padding:7px 8px;text-align:left;font-weight:${isSpot ? 800 : 600};white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.3;">${escT(_dispName(e).main)}${_dispName(e).alt ? `<span style="font-size:10px;color:#888;margin-left:5px;font-weight:500;">${escT(_dispName(e).alt)}</span>` : ''}${yearOf(e.date_of_birth) ? `<span style="font-size:10px;color:#999;margin-left:5px;font-weight:500;">${yearOf(e.date_of_birth)}</span>` : ''}${window.innerWidth < 640 && (e.personal_best || e.season_best) ? `<div style="font-family:var(--font-mono);font-size:10.5px;color:#666;font-weight:500;margin-top:3px;white-space:nowrap;">${_rankTag(e)}${[e.personal_best ? 'PB ' + escT(e.personal_best) : '', e.season_best ? 'SB ' + escT(e.season_best) : ''].filter(Boolean).join(' · ')}</div>` : ''}</td>`;
-                    if (window.innerWidth >= 640) html += `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-size:10.5px;color:#555;white-space:nowrap;line-height:1.25;">${_rankTag(e)}${pbsbOf(e)}</td>`;
+                    html += `<td style="padding:7px 6px;text-align:left;font-weight:800;font-size:12px;color:${isSpot ? '#B8432A' : '#555'};white-space:nowrap;">${isSpot && spot === 'KOR' ? PaceIcons.svg('flagKR', { size: 22, style: 'vertical-align:-5px' }) : escT(e.team || '')}</td>`;
+                    html += `<td style="padding:7px 8px;text-align:left;font-weight:${isSpot ? 800 : 600};white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.3;">${escT(_dispName(e).main)}${_dispName(e).alt ? `<span style="font-size:12px;color:#6B6862;margin-left:5px;font-weight:500;">${escT(_dispName(e).alt)}</span>` : ''}${yearOf(e.date_of_birth) ? `<span style="font-size:12px;color:#6B6862;margin-left:5px;font-weight:500;">${yearOf(e.date_of_birth)}</span>` : ''}${window.innerWidth < 640 && (e.personal_best || e.season_best) ? `<div style="font-family:var(--font-mono);font-size:12px;color:#5F5C56;font-weight:500;margin-top:3px;white-space:nowrap;">${_rankTag(e)}${[e.personal_best ? 'PB ' + escT(e.personal_best) : '', e.season_best ? 'SB ' + escT(e.season_best) : ''].filter(Boolean).join(' · ')}</div>` : ''}</td>`;
+                    if (window.innerWidth >= 640) html += `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-size:12px;color:#5F5C56;white-space:nowrap;line-height:1.25;">${_rankTag(e)}${pbsbOf(e)}</td>`;
                 } else {
                     html += `<td style="padding:5px 8px;text-align:left;font-weight:600;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.25;">${e.name}</td>`;
-                    html += `<td style="padding:5px 8px;text-align:left;color:#666;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.25;">${e.team || ''}</td>`;
+                    html += `<td style="padding:5px 8px;text-align:left;color:#5F5C56;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.25;">${e.team || ''}</td>`;
                 }
                 if (showCallroomStatus) {
-                    let badge = '<span style="font-size:10px;color:#bbb;">—</span>';
-                    if (e.status === 'checked_in') badge = '<span style="font-size:10px;color:#B8432A;font-weight:700;">출석</span>';
-                    else if (e.status === 'no_show') badge = '<span style="font-size:10px;color:#f44336;font-weight:700;">불참</span>';
+                    let badge = '<span style="font-size:12px;color:#B8B4AB;">—</span>';
+                    if (e.status === 'checked_in') badge = '<span style="font-size:12px;color:#B8432A;font-weight:700;">출석</span>';
+                    else if (e.status === 'no_show') badge = '<span style="font-size:12px;color:#B4232C;font-weight:700;">불참</span>';
                     html += `<td style="padding:5px 8px;text-align:center;">${badge}</td>`;
                 }
                 html += `</tr>`;
@@ -3634,8 +3634,8 @@ async function loadRosterModalData(eventId) {
                     const good = r.heat && (isFinalR ? r.all <= 3 : (_qHeat ? r.heat <= _qHeat : r.heat <= 3));
                     const rk = !e.personal_best || !r.all ? '<span class="rank-pill">PB 없음</span>' : isFinalR ? `<span class="rank-pill${good ? ' good' : ''}"><b>RANK</b> ${r.all}/${r.n_all}</span>` : `<span class="rank-pill${good ? ' good' : ''}"><b>RANK</b> ${r.heat}/${r.n_heat}<small>· 전체 ${r.all}/${r.n_all}</small></span>`;
                     // 왼쪽 두 줄(이름 · 조레인 / PB) + 오른쪽 RANK 알약 — 폰 폭에서 한 줄에 안 들어가 알약만 떨어지던 것을 의도된 배치로
-                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><div style="min-width:0"><span style="font-weight:800;font-size:14px">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}${evt.category === 'relay' && spot === 'KOR' ? '대한민국' : escT(e.name)}</span><span style="color:#666;margin-left:8px">${where}</span>${e.personal_best ? `<div style="font-family:var(--font-mono);font-size:12px;color:#555;margin-top:2px">PB ${escT(e.personal_best)}</div>` : ''}</div><div style="flex:none">${rk}</div></div>`; });
-                spotTop = `<div class="spot-block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-size:11px;font-weight:800;color:#B8432A;letter-spacing:.05em">한국 선수 · 스타트 리스트</span><span style="margin-left:auto;font-size:10px;color:#999">PB 기준 순번 · 참고</span></div>${lines.join('')}${_pbNote ? `<div style="font-size:11px;color:#888;margin-top:4px">진출 규칙 ${escT(_pbNote)}</div>` : ''}</div>`;
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><div style="min-width:0"><span style="font-weight:800;font-size:14px">${PaceIcons.svg('flagKR', { size: 18, style: 'vertical-align:-4px;margin-right:4px' })}${evt.category === 'relay' && spot === 'KOR' ? '대한민국' : escT(e.name)}</span><span style="color:#5F5C56;margin-left:8px">${where}</span>${e.personal_best ? `<div style="font-family:var(--font-mono);font-size:12px;color:#5F5C56;margin-top:2px">PB ${escT(e.personal_best)}</div>` : ''}</div><div style="flex:none">${rk}</div></div>`; });
+                spotTop = `<div class="spot-block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><span style="font-size:12px;font-weight:800;color:#B8432A;letter-spacing:.05em">한국 선수 · 스타트 리스트</span><span style="margin-left:auto;font-size:12px;color:#6B6862">PB 기준 순번 · 참고</span></div>${lines.join('')}${_pbNote ? `<div style="font-size:12px;color:#6B6862;margin-top:4px">진출 규칙 ${escT(_pbNote)}</div>` : ''}</div>`;
             }
         }
         const _stdLine = (evt.entry_standard || evt.target_time) ? `<div style="font-size:12px;color:var(--text-muted);padding:4px 0 6px;">${evt.entry_standard ? '참가기준기록 <b>' + escT(evt.entry_standard) + '</b>' : ''}${evt.entry_standard && evt.target_time ? ' · ' : ''}${evt.target_time ? '타깃 타임 <b>' + escT(evt.target_time) + '</b>' : ''}</div>` : '';
@@ -3646,9 +3646,9 @@ async function loadRosterModalData(eventId) {
         const isJudge = currentRole === 'operation' || isAdmin;
         if (isJudge) {
             const compQ = getCompetitionId() ? `&comp=${getCompetitionId()}` : '';
-            body.innerHTML += `<div style="padding:10px 14px;border-top:1px solid #e0e0e0;display:flex;gap:8px;justify-content:center;">
-                <a href="/callroom.html?event_id=${eventId}${compQ}" class="btn btn-sm btn-outline" style="font-size:11px;">소집실 이동</a>
-                <a href="/record.html?event_id=${eventId}${compQ}" class="btn btn-sm btn-primary" style="font-size:11px;">기록실 이동</a>
+            body.innerHTML += `<div style="padding:10px 14px;border-top:1px solid #E4E1DA;display:flex;gap:8px;justify-content:center;">
+                <a href="/callroom.html?event_id=${eventId}${compQ}" class="btn btn-sm btn-outline" style="font-size:12px;">소집실 이동</a>
+                <a href="/record.html?event_id=${eventId}${compQ}" class="btn btn-sm btn-primary" style="font-size:12px;">기록실 이동</a>
             </div>`;
         }
     } catch (e) {

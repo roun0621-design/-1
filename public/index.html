@@ -37,24 +37,27 @@
         .home-hero h1 { font-family: var(--font-brand); font-size: 32px; font-weight: 400; letter-spacing: 2px; margin-bottom: 4px; }
         .home-hero .hero-sub { font-family: var(--font-brand); font-size: 13px; color: var(--text-muted); letter-spacing: 1px; }
         .comp-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
-        .comp-card { display: flex; align-items: center; background: var(--white); border: 1.5px solid var(--gray); border-radius: var(--radius); padding: 16px 20px; cursor: pointer; transition: all .15s; gap: 16px; }
-        .comp-card:hover { border-color: var(--blue); box-shadow: 0 2px 8px rgba(33,150,243,.12); transform: translateY(-1px); }
-        .comp-card-status { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .comp-card { display: flex; align-items: center; background: var(--white); border: 1px solid var(--gray); border-radius: var(--radius-lg); padding: 16px 20px; cursor: pointer; transition: border-color .15s, background-color .15s; gap: 14px; }
+        .comp-card:hover { border-color: var(--gray-mid); background: var(--surface-1); }
+        .comp-card:active { background: var(--gray-light); }
+        .comp-card-status { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .comp-card-status.upcoming { background: #e5a100; }
         .comp-card-status.active { background: #C24A2E; }
-        .comp-card-status.completed { background: #1a1f2b; }
-        .comp-card-info { flex: 1; }
-        .comp-card-name { font-family: var(--font-brand); font-size: 16px; font-weight: 400; margin-bottom: 2px; letter-spacing: 0.5px; }
-        .comp-card-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-        .comp-card-arrow { color: var(--text-muted); font-size: 20px; }
-        .comp-card-dday { font-family: var(--font-brand); font-size: 11px; font-weight: 400; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
-        .comp-card-dday.upcoming { background: #fef6dc; color: #7a6400; }
-        .comp-card-dday.active { background: #F6E4DF; color: #B8432A; }
-        .comp-card-dday.completed { background: #f5f5f5; color: #616161; }
-        .comp-status-label { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
-        .comp-status-label.upcoming { background: #fef6dc; color: #7a6400; }
-        .comp-status-label.active { background: #F6E4DF; color: #B8432A; }
-        .comp-status-label.completed { background: #f5f5f5; color: #616161; }
+        .comp-card-status.completed { background: var(--gray-mid); }
+        .comp-card-info { flex: 1; min-width: 0; }
+        .comp-card-name { font-size: 16px; font-weight: 700; line-height: 1.35; margin-bottom: 4px; word-break: keep-all; }
+        .comp-card-meta { font-size: 13px; color: var(--text-muted); display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center; }
+        .comp-card-meta .d { font-variant-numeric: tabular-nums; }
+        .comp-card-arrow { color: var(--gray-mid); display: flex; align-items: center; flex-shrink: 0; }
+        .comp-card:hover .comp-card-arrow { color: var(--text-muted); }
+        .comp-card-dday { font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; line-height: 16px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        .comp-card-dday.upcoming { background: #fef6dc; color: #8A5A00; }
+        .comp-card-dday.active { background: #F6E4DF; color: #A63E26; }
+        .comp-card-dday.completed { background: var(--gray-light); color: var(--text-muted); }
+        .comp-status-label { font-weight: 700; font-size: 12px; line-height: 16px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        .comp-status-label.upcoming { background: #fef6dc; color: #8A5A00; }
+        .comp-status-label.active { background: #F6E4DF; color: #A63E26; }
+        .comp-status-label.completed { background: var(--gray-light); color: var(--text-muted); }
         .comp-empty { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
         .home-actions { display: flex; gap: 10px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
         .add-comp-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; align-items: center; justify-content: center; }
@@ -67,19 +70,28 @@
         .form-row { display: flex; gap: 12px; }
         .form-row .form-group { flex: 1; }
         .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
-        .role-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-        .role-badge.admin { background: #f0f0f0; color: #6b6b6b; }
-        .role-badge.operation { background: #F6E4DF; color: #B8432A; }
-        .role-badge.viewer { background: #f5f5f5; color: #757575; }
-        .comp-list-title { font-family: var(--font-brand); margin-top: 30px; font-size: 16px; font-weight: 400; letter-spacing: 1px; }
+        .role-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .role-badge.admin { background: #F1EFEA; color: #5F5C56; }
+        .role-badge.operation { background: #F6E4DF; color: #A63E26; }
+        .role-badge.viewer { background: #F1EFEA; color: #6B6862; }
+        .home-sec { margin-top: 28px; }
+        .home-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; min-height: 32px; }
+        .home-sec-title { font-size: 16px; font-weight: 700; line-height: 1.3; display: flex; align-items: center; gap: 8px; }
+        .home-sec-title .n { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .home-sub-label { font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: .04em; margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+        .year-nav { display: flex; align-items: center; gap: 4px; }
+        .year-nav button { width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .year-nav button:hover { background: var(--gray-light); color: var(--text); }
+        .year-nav #year-display { font-family: var(--font-mono); font-size: 16px; font-weight: 700; letter-spacing: .04em; min-width: 52px; text-align: center; color: var(--text); }
+        @media (max-width: 640px) { .year-nav button { width: 40px; height: 40px; } .comp-card { padding: 14px 14px; gap: 12px; } }
         .fed-group summary::-webkit-details-marker { display:none; }
         .fed-group summary::marker { display:none; content:''; }
-        .fed-group-header:hover { background: #e8edf2 !important; }
+        .fed-group-header:hover { background: var(--gray-light) !important; }
 
         /* Header login button */
         .header-login-btn { background: none; border: 1.5px solid var(--gray-mid); color: var(--text); font-family: var(--font-brand); font-size: 12px; padding: 5px 16px; border-radius: 99px; cursor: pointer; font-weight: 400; transition: all .2s; margin-left: auto; white-space: nowrap; letter-spacing: 0.5px; }
         .header-login-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
-        .header-login-btn.logged-in { background: var(--green-light); border-color: var(--green); color: var(--green); }
+        .header-login-btn.logged-in { background: var(--green-light); border-color: var(--green); color: #A63E26; }
 
         /* Login modal */
         .login-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 2000; align-items: center; justify-content: center; }
@@ -95,7 +107,7 @@
         /* Home quick links */
         .home-quick { display: flex; gap: 10px; justify-content: flex-start; margin-top: 16px; flex-wrap: wrap; }
         .home-quick-btn { padding: 8px 16px; font-size: 12px; font-weight: 600; border: 1.5px solid var(--gray); border-radius: var(--radius); background: var(--white); cursor: pointer; transition: all .15s; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .home-quick-btn:hover { border-color: var(--blue); color: var(--blue); }
+        .home-quick-btn:hover { border-color: var(--gray-mid); background: var(--surface-1); }
 
         /* About & guide modals */
         .info-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 2000; align-items: center; justify-content: center; overflow-y: auto; padding: 20px; }
@@ -140,17 +152,22 @@
         </div>
 
         <!-- Recent competitions — 진행중 ±3일 윈도우, 펼침/접힘 탭 지원 -->
-        <div id="recent-comps-area" style="display:none;margin-bottom:20px;"></div>
+        <section id="recent-comps-area" class="home-sec" style="display:none;"></section>
 
-        <h3 class="comp-list-title">COMPETITION LIST</h3>
-        <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px;">
-            <button class="btn btn-sm btn-ghost" onclick="changeYear(-1)" style="font-size:20px;padding:4px 10px;color:var(--text-muted);font-weight:300;line-height:1;" title="이전 연도">&#x2039;</button>
-            <span id="year-display" style="font-family:'Audiowide','Noto Sans KR',sans-serif;font-size:20px;font-weight:400;letter-spacing:3px;min-width:70px;text-align:center;color:var(--text);"></span>
-            <button class="btn btn-sm btn-ghost" onclick="changeYear(1)" style="font-size:20px;padding:4px 10px;color:var(--text-muted);font-weight:300;line-height:1;" title="다음 연도">&#x203A;</button>
+        <section class="home-sec">
+        <div class="home-sec-head">
+            <h3 class="home-sec-title">대회 목록</h3>
+            <div class="year-nav">
+                <button type="button" onclick="changeYear(-1)" title="이전 연도" aria-label="이전 연도"><svg class="ui-icon" width="16" height="16" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 12L18 24l12 12"/></svg></button>
+                <span id="year-display"></span>
+                <button type="button" onclick="changeYear(1)" title="다음 연도" aria-label="다음 연도"><svg class="ui-icon" width="16" height="16" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 12l12 12-12 12"/></svg></button>
+            </div>
         </div>
-        <div class="comp-list" id="comp-list">
+        <div class="comp-list" id="comp-list" style="margin-top:0;">
             <div class="comp-empty">로딩 중...</div>
         </div>
+
+        </section>
 
         <div class="home-actions" id="admin-actions" style="display:none;">
             <button class="btn btn-primary" data-i18n="home.add_comp" onclick="openAddComp()">+ 대회 추가</button>
@@ -174,7 +191,7 @@
             <h3 data-i18n="about.title">P-R : Node에 관하여</h3>
             <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">Sport Competition Operation Platform for Excellence</p>
 
-            <p style="background:#f1f8e9;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:14px;">
+            <p style="background:#E3F1E8;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:14px;">
                 이제 <strong>모바일 앱</strong>으로도 만나보실 수 있습니다. 대회 현장의 실시간 기록·결과·알림을 더 빠르고 편하게 확인하세요.
             </p>
 
@@ -328,7 +345,7 @@
                     <input id="new-comp-video" placeholder="https://youtube.com/watch?v=...">
                 </div>
             </div>
-            <p style="font-size:11px;color:var(--text-muted);margin:0 0 10px;line-height:1.6;">
+            <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;line-height:1.6;">
                 ※ <strong>운영용</strong>: 실제 대회 운영 데이터 입력용 · <strong>노출용</strong>: 외부 결과/영상만 보여주는 홍보용<br>
                 ※ 생성 후 <strong>관리 → 대회 설정</strong>에서 더 자세하게 수정할 수 있습니다.
             </p>
@@ -381,11 +398,11 @@
         function getFedBadge(code) {
             const f = _federationList.find(x => x.code === code);
             if (!f) return '';
-            return `<span style="background:${f.badge_bg};color:${f.badge_color};padding:2px 10px;border-radius:99px;font-size:10px;font-weight:600;">${f.code}</span>`;
+            return `<span style="background:${f.badge_bg};color:${f.badge_color};padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;">${f.code}</span>`;
         }
         function getFedBadgeStyle(code) {
             const f = _federationList.find(x => x.code === code);
-            return f ? `background:${f.badge_bg};color:${f.badge_color};` : 'background:#f5f5f5;color:#616161;';
+            return f ? `background:${f.badge_bg};color:${f.badge_color};` : 'background:#F1EFEA;color:#5F5C56;';
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -611,16 +628,16 @@
                     const fedInfo = fed ? _federationList.find(f => f.code === fed) : null;
                     const label = fedInfo ? `${fed} ${fedInfo.name}` : (fed || '기타 대회');
                     const badge = fed ? getFedBadge(fed) : '';
-                    const countLabel = `<span style="font-size:11px;color:var(--text-muted);margin-left:6px;">${groupComps.length}개 대회</span>`;
+                    const countLabel = `<span style="font-size:12px;color:var(--text-muted);margin-left:6px;">${groupComps.length}개 대회</span>`;
                     const fedHidden = _isFedHidden(fed);
-                    const hiddenBadge = fedHidden ? '<span style="background:#fee2e2;color:#991b1b;padding:1px 8px;border-radius:99px;font-size:10px;font-weight:700;">숨김</span>' : '';
+                    const hiddenBadge = fedHidden ? '<span style="background:#F9E3E5;color:#B4232C;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;">숨김</span>' : '';
                     const fedAdminBtn = (isHomeAdmin() && fed) ? (fedHidden
                         ? `<button class="btn btn-xs btn-primary" onclick="hideFed(event,'${fed}',0)" title="이 연맹 대회를 다시 표시">숨김 해제</button>`
                         : `<button class="btn btn-xs btn-outline" onclick="hideFed(event,'${fed}',1)" title="이 연맹 대회 전체를 홈·운영 화면 목록에서 숨김">연맹 숨기기</button>`) : '';
 
                     html += `<details class="fed-group" style="margin-bottom:4px;${fedHidden ? 'opacity:.6;' : ''}">
                         <summary class="fed-group-header" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:var(--radius);background:var(--gray-bg);user-select:none;list-style:none;transition:background 0.15s;">
-                            <span class="fed-toggle-icon" style="font-size:12px;color:var(--text-muted);transition:transform 0.2s;display:inline-block;">▶</span>
+                            <span class="fed-toggle-icon" style="color:var(--text-muted);transition:transform 0.2s;display:inline-flex;">${uiChevron('right', 12)}</span>
                             <span style="font-family:var(--font-brand);font-size:14px;font-weight:400;letter-spacing:1px;flex:1;">${label}</span>
                             ${badge} ${hiddenBadge} ${countLabel} ${fedAdminBtn}
                         </summary>
@@ -648,7 +665,7 @@
                 const dday = c.status === 'upcoming' ? getDDay(c.start_date) : c.status === 'active' ? 'LIVE' : '';
                 const compHidden = c.home_visibility === 'hidden';
                 const dim = compHidden || _isFedHidden(c.federation);
-                const hiddenBadge = compHidden ? '<span class="comp-card-dday" style="background:#fee2e2;color:#991b1b;">숨김</span>' : '';
+                const hiddenBadge = compHidden ? '<span class="comp-status-label" style="background:var(--danger-light);color:var(--danger);margin-left:4px;">숨김</span>' : '';
                 const adminBtn = isHomeAdmin() ? (compHidden
                     ? `<button class="btn btn-xs btn-primary" onclick="hideComp(event,${c.id},0)" title="홈·운영 화면 목록에 다시 표시">숨김 해제</button>`
                     : `<button class="btn btn-xs btn-outline" onclick="hideComp(event,${c.id},1)" title="홈·운영 화면 목록에서 숨김">숨기기</button>`) : '';
@@ -657,14 +674,14 @@
                     <div class="comp-card-info">
                         <div class="comp-card-name">${c.name} ${hiddenBadge}</div>
                         <div class="comp-card-meta">
-                            <span>${c.start_date} ~ ${c.end_date}</span>
-                            <span>${c.venue || ''}</span>
-                            <span class="comp-status-label ${c.status}">${statusLabel}</span>
-                            ${dday ? `<span class="comp-card-dday ${c.status}">${dday}</span>` : ''}
+                            <span class="d">${c.start_date} ~ ${c.end_date}</span>
+                            ${c.venue ? `<span>${c.venue}</span>` : ''}
+                            ${c.status === 'active' ? '<span class="comp-card-dday active">LIVE</span>' : `<span class="comp-status-label ${c.status}">${statusLabel}</span>`}
+                            ${c.status !== 'active' && dday ? `<span class="comp-card-dday ${c.status}">${dday}</span>` : ''}
                             ${adminBtn}
                         </div>
                     </div>
-                    <div class="comp-card-arrow">&rsaquo;</div>
+                    <div class="comp-card-arrow">${PaceIcons.svg('chevronRight', { size: 16 })}</div>
                 </div>`;
             }).join('');
         }
@@ -683,21 +700,21 @@
         function _renderCompCard(c) {
             const isLive = c.status === 'active';
             const fedBadge = c.federation ? getFedBadge(c.federation) : '';
-            const pinBadge = c.home_visibility === 'pinned' ? '<span class="comp-card-dday" style="background:#eef2ff;color:#3730a3;">' + PaceIcons.svg('pin', { style: 'margin-right:3px' }) + '고정</span>' : '';
+            const pinBadge = c.home_visibility === 'pinned' ? '<span class="comp-status-label completed">' + PaceIcons.svg('pin', { style: 'margin-right:3px' }) + '고정</span>' : '';
             const statusBadge = (isLive
                 ? '<span class="comp-card-dday active">LIVE</span>'
-                : `<span class="comp-card-dday ${c.status}">${{upcoming:'예정',completed:'종료'}[c.status]||c.status}</span>`) + pinBadge;
-            return `<div class="comp-card" onclick="selectCompetition(${c.id})" style="${isLive?'border-color:#B8432A;':''}">
+                : `<span class="comp-status-label ${c.status}">${{upcoming:'예정',completed:'종료'}[c.status]||c.status}</span>`) + pinBadge;
+            return `<div class="comp-card" onclick="selectCompetition(${c.id})">
                 <div class="comp-card-status ${c.status}"></div>
                 <div class="comp-card-info">
                     <div class="comp-card-name">${c.name} ${fedBadge}</div>
                     <div class="comp-card-meta">
-                        <span>${c.start_date} ~ ${c.end_date}</span>
-                        <span>${c.venue || ''}</span>
+                        <span class="d">${c.start_date} ~ ${c.end_date}</span>
+                        ${c.venue ? `<span>${c.venue}</span>` : ''}
                         ${statusBadge}
                     </div>
                 </div>
-                <div class="comp-card-arrow">&rsaquo;</div>
+                <div class="comp-card-arrow">${PaceIcons.svg('chevronRight', { size: 16 })}</div>
             </div>`;
         }
 
@@ -718,17 +735,13 @@
                 area.style.display = 'block';
 
                 // 헤더(라벨 + 펼침 토글)
-                const toggleLabel = _recentExpanded ? '접기 ▲' : '전체 대회 펼치기 ▼';
+                const toggleLabel = _recentExpanded ? '접기' : '전체 대회 펼치기';
+                const toggleIcon = `<svg class="ui-icon" width="14" height="14" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="${_recentExpanded ? 'transform:rotate(180deg);' : ''}"><path d="M12 18l12 12 12-12"/></svg>`;
 
-                let html = `<div style="padding:16px;background:#F6E4DF;border:1.5px solid #C24A2E;border-radius:var(--radius);">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
-                        <div style="font-family:var(--font-brand);font-size:13px;font-weight:400;color:#B8432A;letter-spacing:1px;">
-                            RECENT • 진행중 대회 (±3일)
-                        </div>
-                        <button type="button" onclick="toggleRecentExpanded()" class="btn btn-sm btn-ghost"
-                            style="font-size:12px;padding:4px 10px;border:1px solid #C24A2E;background:#fff;color:#B8432A;border-radius:6px;cursor:pointer;">
-                            ${toggleLabel}
-                        </button>
+                let html = `<div>
+                    <div class="home-sec-head">
+                        <h3 class="home-sec-title" title="시작 3일 전부터 종료 3일 뒤까지의 대회">진행 중인 대회</h3>
+                        <button type="button" onclick="toggleRecentExpanded()" class="btn btn-sm btn-outline" aria-expanded="${_recentExpanded ? 'true' : 'false'}"><span>${toggleLabel}</span>${toggleIcon}</button>
                     </div>`;
 
                 // 활성 윈도우 카드 (없으면 안내 문구)
@@ -737,7 +750,7 @@
                     activeItems.forEach(c => { html += _renderCompCard(c); });
                     html += `</div>`;
                 } else {
-                    html += `<div style="padding:12px 4px;color:#666;font-size:13px;">현재 진행중인 대회가 없습니다.</div>`;
+                    html += `<div class="comp-empty" style="padding:20px;">현재 진행중인 대회가 없습니다.</div>`;
                 }
 
                 // 펼침 모드: 전체 대회 목록을 추가로 로드해 아래 표시
@@ -746,14 +759,14 @@
                     const allItems = Array.isArray(allResp) ? allResp : (allResp.items || []);
                     const activeIds = new Set(activeItems.map(c => c.id));
                     const others = allItems.filter(c => !activeIds.has(c.id));
-                    html += `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed #C24A2E;">
-                        <div style="font-size:12px;color:#B8432A;letter-spacing:1px;margin-bottom:8px;font-weight:600;">전체 대회 (${others.length})</div>`;
+                    html += `<div>
+                        <div class="home-sub-label">전체 대회 (${others.length})</div>`;
                     if (others.length) {
                         html += `<div style="display:flex;flex-direction:column;gap:8px;">`;
                         others.forEach(c => { html += _renderCompCard(c); });
                         html += `</div>`;
                     } else {
-                        html += `<div style="padding:8px 4px;color:#888;font-size:12px;">표시할 다른 대회가 없습니다.</div>`;
+                        html += `<div class="comp-empty" style="padding:20px;">표시할 다른 대회가 없습니다.</div>`;
                     }
                     html += `</div>`;
                 }
@@ -815,7 +828,7 @@
 
         function renderHomePopupModal(p) {
             const hasNext = _popupQueueIndex < _popupQueue.length - 1;
-            const counter = _popupQueue.length > 1 ? `<span style="font-size:10px;color:var(--text-muted);margin-left:8px;">(${_popupQueueIndex + 1}/${_popupQueue.length})</span>` : '';
+            const counter = _popupQueue.length > 1 ? `<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">(${_popupQueueIndex + 1}/${_popupQueue.length})</span>` : '';
 
             let html = `<div style="text-align:center;margin-bottom:16px;">
                 <div style="font-family:'Audiowide',sans-serif;font-size:18px;letter-spacing:2px;">${p.title || 'PACE RISE : Node'} ${counter}</div>
@@ -826,16 +839,16 @@
             const activeSections = (p.sections || []).filter(s => s.is_active !== 0);
             activeSections.forEach(s => {
                 html += `<details style="margin-bottom:8px;border:1px solid var(--gray);border-radius:8px;overflow:hidden;">
-                    <summary style="padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;background:#f9fafb;">${s.title || ''}</summary>
+                    <summary style="padding:10px 14px;font-weight:600;font-size:13px;cursor:pointer;background:#FAF9F6;">${s.title || ''}</summary>
                     <div style="padding:10px 14px;font-size:12px;line-height:1.7;">${(s.content||'').replace(/\n/g,'<br>')}</div>
                     ${s.link_btn_text ? `<div style="padding:0 14px 10px;"><a href="${s.link_btn_url||'#'}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="font-size:12px;color:#1565c0;font-weight:600;text-decoration:none;">${s.link_btn_text} →</a></div>` : ''}
                 </details>`;
             });
 
             if (p.bottom_btn_active && p.bottom_btn_text) {
-                html += `<div style="margin-top:16px;padding:16px;background:#f0f9ff;border-radius:8px;text-align:center;border:1px solid #c0c0c0;">
+                html += `<div style="margin-top:16px;padding:16px;background:#f0f9ff;border-radius:8px;text-align:center;border:1px solid #D6D3CB;">
                     <div style="font-size:14px;font-weight:600;">${p.bottom_btn_text}</div>
-                    ${p.bottom_btn_desc ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${p.bottom_btn_desc}</div>` : ''}
+                    ${p.bottom_btn_desc ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${p.bottom_btn_desc}</div>` : ''}
                     ${p.bottom_btn_link ? `<div style="margin-top:8px;"><a href="${p.bottom_btn_link}" onclick="event.stopPropagation();closeModal('home-popup-modal');" style="display:inline-block;padding:8px 20px;background:var(--green);color:#fff;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;">이동 →</a></div>` : ''}
                 </div>`;
             }

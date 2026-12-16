@@ -47,44 +47,44 @@
 
     const CSS = `
     .fcu-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
-    .fcu-modal{background:#fff;color:#111827;border-radius:12px;width:min(1180px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:13px}
-    .fcu-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e7eb}
+    .fcu-modal{background:#fff;color:#0E0E10;border-radius:12px;width:min(1180px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:13px}
+    .fcu-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #E4E1DA}
     .fcu-head .fcu-ctx{color:#3d5a8a;font-weight:600}
-    .fcu-close{margin-left:auto;background:none;border:0;font-size:20px;cursor:pointer;color:#6b7280}
+    .fcu-close{margin-left:auto;background:none;border:0;font-size:20px;cursor:pointer;color:#5F5C56}
     .fcu-body{padding:14px 16px;overflow:auto}
-    .fcu-foot{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #e5e7eb;flex-wrap:wrap}
+    .fcu-foot{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #E4E1DA;flex-wrap:wrap}
     .fcu-foot .fcu-spacer{flex:1}
-    .fcu-btn{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;color:#111827}
+    .fcu-btn{border:1px solid #D6D3CB;background:#fff;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;color:#0E0E10}
     .fcu-btn:disabled{opacity:.45;cursor:not-allowed}
     .fcu-btn.pri{background:#3d5a8a;border-color:#3d5a8a;color:#fff;font-weight:600}
     .fcu-btn.sm{padding:3px 8px;font-size:12px;border-radius:6px}
     .fcu-drop{border:2px dashed #b7c6de;border-radius:10px;padding:22px 14px;text-align:center;cursor:pointer;background:#fbfcfe}
     .fcu-drop.over{background:#eef3fa;border-color:#5b7fb5}
     .fcu-files{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-    .fcu-file{position:relative;width:120px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#f8fafc}
+    .fcu-file{position:relative;width:120px;border:1px solid #E4E1DA;border-radius:8px;overflow:hidden;background:#FAF9F6}
     .fcu-file img{width:100%;height:90px;object-fit:cover;display:block}
-    .fcu-file .fcu-fn{font-size:10px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151}
+    .fcu-file .fcu-fn{font-size:12px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4A4743}
     .fcu-file .fcu-x{position:absolute;top:4px;right:4px;background:rgba(17,24,39,.75);color:#fff;border:0;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:12px;line-height:20px;padding:0}
-    .fcu-note{font-size:12px;color:#6b7280;margin-top:8px;line-height:1.6}
+    .fcu-note{font-size:12px;color:#5F5C56;margin-top:8px;line-height:1.6}
     .fcu-meta{border:1px solid #cfdcee;background:#eef3fa;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;line-height:1.6}
     .fcu-wrap{overflow-x:auto}
     .fcu-table{border-collapse:collapse;font-size:12px;min-width:100%}
-    .fcu-table th,.fcu-table td{border-top:1px solid #f1f5f9;padding:3px 4px;text-align:center;vertical-align:top;white-space:nowrap}
-    .fcu-table th{background:#f7f8fa;font-weight:600;font-size:11px}
+    .fcu-table th,.fcu-table td{border-top:1px solid #F1EFEA;padding:3px 4px;text-align:center;vertical-align:top;white-space:nowrap}
+    .fcu-table th{background:#f7f8fa;font-weight:600;font-size:12px}
     .fcu-table td.l{text-align:left}
-    .fcu-in{border:1px solid #d1d5db;border-radius:5px;padding:3px 4px;font-size:12px;width:62px;text-align:center;background:#fff;color:#111827}
-    .fcu-in.s{width:44px}.fcu-in.n{width:72px}.fcu-in.w{width:52px;margin-top:2px;font-size:11px;color:#374151;display:block;margin-left:auto;margin-right:auto}
-    .fcu-in.unc{background:#fef3c7;border-color:#f59e0b}
-    .fcu-in.badv{background:#fee2e2;border-color:#ef4444}
-    .fcu-db{font-size:11px;text-align:left}
-    .fcu-ok{color:#166534}.fcu-err{color:#dc2626;font-weight:600}.fcu-warn{color:#b45309}.fcu-mut{color:#9ca3af}
-    .fcu-calc{font-weight:600}.fcu-calc small{display:block;font-weight:400;color:#9ca3af;font-size:10px}
-    .fcu-badge{display:inline-block;padding:0 6px;border-radius:10px;font-size:10px;font-weight:700}
-    .fcu-badge.new{background:#dcfce7;color:#166534}.fcu-badge.chg{background:#fef3c7;color:#92400e}.fcu-badge.same{background:#f3f4f6;color:#6b7280}.fcu-badge.skip{background:#fee2e2;color:#991b1b}
-    .fcu-issues td{text-align:left;font-size:11px;padding:2px 8px 6px;background:#fffbeb}
-    .fcu-issue.error{color:#dc2626}.fcu-issue.warn{color:#b45309}.fcu-issue.info{color:#6b7280}
-    .fcu-chip{display:inline-block;border:1px dashed #94a3b8;border-radius:12px;padding:1px 8px;font-size:11px;margin:2px;cursor:pointer;background:#fff}
-    .fcu-status{font-size:12px;color:#374151;margin-top:8px}
+    .fcu-in{border:1px solid #D6D3CB;border-radius:5px;padding:3px 4px;font-size:12px;width:62px;text-align:center;background:#fff;color:#0E0E10}
+    .fcu-in.s{width:44px}.fcu-in.n{width:72px}.fcu-in.w{width:52px;margin-top:2px;font-size:12px;color:#4A4743;display:block;margin-left:auto;margin-right:auto}
+    .fcu-in.unc{background:#FEF6DC;border-color:#f59e0b}
+    .fcu-in.badv{background:#F9E3E5;border-color:#ef4444}
+    .fcu-db{font-size:12px;text-align:left}
+    .fcu-ok{color:#17723F}.fcu-err{color:#B4232C;font-weight:600}.fcu-warn{color:#8A5A00}.fcu-mut{color:#6B6862}
+    .fcu-calc{font-weight:600}.fcu-calc small{display:block;font-weight:400;color:#6B6862;font-size:12px}
+    .fcu-badge{display:inline-block;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700}
+    .fcu-badge.new{background:#E3F1E8;color:#17723F}.fcu-badge.chg{background:#FEF6DC;color:#8A5A00}.fcu-badge.same{background:#F1EFEA;color:#5F5C56}.fcu-badge.skip{background:#F9E3E5;color:#B4232C}
+    .fcu-issues td{text-align:left;font-size:12px;padding:2px 8px 6px;background:#FEF6DC}
+    .fcu-issue.error{color:#B4232C}.fcu-issue.warn{color:#8A5A00}.fcu-issue.info{color:#5F5C56}
+    .fcu-chip{display:inline-block;border:1px dashed #94a3b8;border-radius:12px;padding:1px 8px;font-size:12px;margin:2px;cursor:pointer;background:#fff}
+    .fcu-status{font-size:12px;color:#4A4743;margin-top:8px}
     @media (max-width:640px){.fcu-overlay{padding:6px}.fcu-modal{border-radius:8px;max-height:calc(100vh - 12px)}.fcu-body{padding:10px}}
     `;
     function ensureCss() {
@@ -250,7 +250,7 @@
             const un = g && g.unmatched_entries ? g.unmatched_entries : [];
             html += `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button class="fcu-btn sm" data-act="add">+ 행 추가</button>
-                ${un.length ? `<span class="fcu-mut" style="font-size:11px;">카드에 없는 선수 (누르면 행 추가):</span>${un.map(u => `<span class="fcu-chip" data-act="addent" data-bib="${esc(u.bib)}" data-name="${esc(u.name)}" data-lane="${esc(u.lane || '')}">${esc(u.name)} (${esc(u.bib)})</span>`).join('')}` : ''}
+                ${un.length ? `<span class="fcu-mut" style="font-size:12px;">카드에 없는 선수 (누르면 행 추가):</span>${un.map(u => `<span class="fcu-chip" data-act="addent" data-bib="${esc(u.bib)}" data-name="${esc(u.name)}" data-lane="${esc(u.lane || '')}">${esc(u.name)} (${esc(u.bib)})</span>`).join('')}` : ''}
             </div>${S.status ? `<div class="fcu-status">${esc(S.status)}</div>` : ''}`;
             body.innerHTML = html;
 

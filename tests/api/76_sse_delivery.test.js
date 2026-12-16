@@ -4,6 +4,8 @@
  *      예전엔 압축 미들웨어가 신호를 버퍼에 모아 두어, 브라우저에는 한 건도 도착하지 않았다(화면이 실시간으로 바뀌지 않음).
  *   ② 신호에 competition_id 가 붙고, 대회를 구독한 연결은 그 대회 것만 받는다. 구독하지 않은 연결은 전부 받는다.
  *      (예전엔 모든 신호가 모든 화면에 가서, 기록 한 건에 모든 대회의 모든 대시보드가 API 를 다시 불렀다)
+ *   ③ (2026-12-17 검토) 조직 칸막이 — 구독하지 않은 연결은 자기 호스트 조직의 대회 것만 받는다. 운영자 이름은 신호에 싣지 않는다.
+ *      합동 종목 화면은 함께 뛰는 대회(&also=)의 신호도 받는다 — 같은 조직의 대회만. 명단 신호는 종목이 빠져 있어도 대회를 찾아 붙인다.
  */
 const http = require('http');
 const request = require('supertest');
@@ -88,7 +90,59 @@ describe('SSE 전달', () => {
         a.close(); b.close(); all.close();
     });
 
-    it('구독 값이 이상해도 연결은 되고 전부 받는다', async () => {
+    it('구독하지 않은 연결은 자기 조직의 대회 것만 받는다 (다른 조직의 신호가 새지 않는다)', async () => {
+        const ADMIN = 'testadmin1234', JP = 'jp.localhost';
+        await request(app).post('/api/admin/organizations').send({ admin_key: ADMIN, slug: 'jp', name: 'JP', country: 'JP' });
+        const jpComp = (await request(app).post('/api/competitions').set('Host', JP).send({ admin_key: ADMIN, name: 'JP 大会', start_date: '2026-12-01', end_date: '2099-12-31' })).body.id;
+        const { heat: heatJ, ee: eeJ } = await mkHeat(jpComp, 'J 100m');
+        const kr = listen(''), jp = listen('', { Host: JP });
+        await until(() => kr.headers() && jp.headers()); await wait(50);
+        // 다른 조직의 일 — 종목 상태 신호(운영자 이름이 실려 있던 신호)
+        mod.broadcastSSE('callroom_complete', { event_id: (await db.get('SELECT event_id FROM heat WHERE id=?', heatJ)).event_id, judge_name: '심판 홍길동', heat_id: heatJ });
+        expect(await until(() => jp.got.some(m => m.event === 'callroom_complete'))).toBe(true);
+        const got = jp.got.find(m => m.event === 'callroom_complete').data;
+        expect(got.competition_id).toBe(jpComp);
+        expect(got.judge_name).toBeUndefined();                                    // 무인증 채널 — 운영자 이름은 싣지 않는다
+        expect(JSON.stringify(got)).not.toContain('홍길동');
+        await wait(150);
+        expect(kr.got.filter(m => m.event === 'callroom_complete')).toEqual([]);   // 기본 조직 호스트의 화면에는 가지 않는다
+        // 기본 조직의 일은 반대로
+        expect((await save(heatA, eeA, 10.61)).status).toBe(200);
+        expect(await until(() => kr.got.some(m => m.event === 'result_update' && m.data.competition_id === compA))).toBe(true);
+        await wait(150);
+        expect(jp.got.filter(m => m.event === 'result_update')).toEqual([]);
+        // 다른 조직의 대회를 구독하려 하면 조직 가드가 404
+        const bad = await request(app).get(`/api/sse?competition_id=${jpComp}`).buffer(false).parse((res, cb) => { res.destroy(); cb(null, null); }).catch(e => e.response || { status: e.status });
+        expect(bad.status).toBe(404);
+        kr.close(); jp.close();
+        void eeJ;
+    });
+
+    it('합동 종목: 함께 뛰는 대회(&also=)의 신호도 받는다 — 다른 조직의 대회는 받아 주지 않는다', async () => {
+        const jpComp = (await db.get("SELECT id FROM competition WHERE name='JP 大会'")).id;
+        const heatJ = (await db.get('SELECT h.id FROM heat h JOIN event e ON e.id=h.event_id WHERE e.competition_id=?', jpComp)).id;
+        const c = listen(`?competition_id=${compA}&also=${compB},${jpComp},abc`);
+        await until(() => c.headers()); await wait(120);
+        expect((await save(heatB, eeB, 11.11)).status).toBe(200);
+        expect(await until(() => c.got.some(m => m.event === 'result_update' && m.data.competition_id === compB))).toBe(true);
+        mod.broadcastSSE('result_update', { heat_id: heatJ });
+        await wait(200);
+        expect(c.got.filter(m => m.data && m.data.competition_id === jpComp)).toEqual([]);
+        c.close();
+    });
+
+    it('명단 신호는 종목이 빠져 있어도 대회를 찾아 붙인다 — 다른 대회 화면에 가지 않는다', async () => {
+        const a = listen(`?competition_id=${compA}`), b = listen(`?competition_id=${compB}`);
+        await until(() => a.headers() && b.headers()); await wait(50);
+        mod.broadcastSSE('entry_status', { event_entry_id: eeA, status: 'checked_in' });
+        expect(await until(() => a.got.some(m => m.event === 'entry_status'))).toBe(true);
+        expect(a.got.find(m => m.event === 'entry_status').data.competition_id).toBe(compA);
+        await wait(150);
+        expect(b.got.filter(m => m.event === 'entry_status')).toEqual([]);
+        a.close(); b.close();
+    });
+
+    it('구독 값이 이상해도 연결은 되고 자기 조직 것을 전부 받는다', async () => {
         const c = listen('?competition_id=abc');
         await until(() => c.headers()); await wait(50);
         expect(c.headers()['content-type']).toContain('text/event-stream');

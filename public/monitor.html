@@ -14,18 +14,18 @@
     <link rel="stylesheet" href="/lib/responsive.css?v=1">
     <style>
         /* ── Monitor-specific styles ── */
-        .monitor-body { background: #F8F9FA; min-height: 100vh; }
+        .monitor-body { background: #FAF9F6; min-height: 100vh; }
 
         /* Competition tabs */
         .mon-comp-bar {
             display: flex; gap: 8px; padding: 10px 16px;
-            background: #fff; border-bottom: 1px solid #E5E7EB;
+            background: #fff; border-bottom: 1px solid #E4E1DA;
             overflow-x: auto; -webkit-overflow-scrolling: touch;
         }
         .mon-comp-bar button {
             flex: 0 0 auto; min-width: 120px; padding: 10px 18px; border-radius: 10px;
-            border: 2px solid #E5E7EB; background: #fff;
-            font-size: 13px; font-weight: 600; cursor: pointer; color: #6B7280;
+            border: 2px solid #E4E1DA; background: #fff;
+            font-size: 13px; font-weight: 600; cursor: pointer; color: #5F5C56;
             transition: all .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .mon-comp-bar button:active { transform: scale(0.97); }
@@ -47,12 +47,12 @@
 
         /* Gender tabs */
         .mon-gender-tabs {
-            display: flex; gap: 0; background: #fff; border-bottom: 1px solid #E5E7EB;
+            display: flex; gap: 0; background: #fff; border-bottom: 1px solid #E4E1DA;
             position: sticky; top: 80px; z-index: 50;
         }
         .mon-gender-tabs button {
             flex: 1; padding: 11px; border: none; background: none; font-size: 13px;
-            font-weight: 600; cursor: pointer; color: #9CA3AF;
+            font-weight: 600; cursor: pointer; color: #6B6862;
             border-bottom: 3px solid transparent; transition: all .15s;
         }
         .mon-gender-tabs button.active { color: #B8432A; border-bottom-color: #B8432A; }
@@ -60,99 +60,99 @@
         /* Filter tabs */
         .mon-filter-tabs {
             display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto;
-            background: #fff; border-bottom: 1px solid #E5E7EB;
+            background: #fff; border-bottom: 1px solid #E4E1DA;
             position: sticky; top: 124px; z-index: 49;
         }
         .mon-filter-tabs button {
             white-space: nowrap; padding: 6px 14px; border-radius: 20px;
-            border: 1px solid #E5E7EB; background: #fff;
-            font-size: 12px; cursor: pointer; color: #1F2937; font-weight: 500;
+            border: 1px solid #E4E1DA; background: #fff;
+            font-size: 12px; cursor: pointer; color: #0E0E10; font-weight: 500;
         }
         .mon-filter-tabs button.active { background: #C24A2E; color: #fff; border-color: #B8432A; }
 
         /* Summary bar */
         .mon-summary-bar {
-            display: flex; gap: 0; background: #fff; border-bottom: 1px solid #E5E7EB;
+            display: flex; gap: 0; background: #fff; border-bottom: 1px solid #E4E1DA;
             padding: 8px 16px; font-size: 12px;
         }
         .mon-summary-item { flex: 1; text-align: center; }
         .mon-summary-item .num { font-size: 18px; font-weight: 700; display: block; }
-        .mon-summary-item .lbl { color: #9CA3AF; font-size: 10px; }
+        .mon-summary-item .lbl { color: #6B6862; font-size: 12px; }
 
         /* Refresh bar */
         .mon-refresh-bar {
-            text-align: center; font-size: 10px; color: #9CA3AF;
-            padding: 4px; background: #fff; border-bottom: 1px solid #E5E7EB;
+            text-align: center; font-size: 12px; color: #6B6862;
+            padding: 4px; background: #fff; border-bottom: 1px solid #E4E1DA;
         }
 
         /* Section header */
         .mon-section-header {
             display: flex; align-items: center; gap: 8px;
             padding: 10px 14px 6px; font-size: 12px; font-weight: 700;
-            color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #6B6862; text-transform: uppercase; letter-spacing: 0.5px;
         }
         .mon-section-header .sec-icon { font-size: 14px; }
-        .mon-section-header .sec-count { font-weight: 400; font-size: 11px; color: #9CA3AF; }
-        .mon-section-header .sec-line { flex: 1; height: 1px; background: #E5E7EB; }
+        .mon-section-header .sec-count { font-weight: 400; font-size: 12px; color: #6B6862; }
+        .mon-section-header .sec-line { flex: 1; height: 1px; background: #E4E1DA; }
 
         /* Event list */
         .mon-events { padding: 8px; }
         .mon-event-card {
             background: #fff; border-radius: 10px; margin-bottom: 8px;
-            border: 1px solid #E5E7EB; overflow: hidden; transition: opacity .3s;
+            border: 1px solid #E4E1DA; overflow: hidden; transition: opacity .3s;
         }
         .mon-event-card.st-callroom-done { border-left: 3px solid #C24A2E; }
         .mon-event-card.st-progress { border-left: 3px solid #6b6b6b; }
-        .mon-event-card.st-waiting { border-left: 3px solid #E5E7EB; opacity: 0.7; }
+        .mon-event-card.st-waiting { border-left: 3px solid #E4E1DA; opacity: 0.7; }
         .mon-event-card.st-race-done { border-left: 3px solid #6B7280; opacity: 0.5; }
 
         .mon-event-header {
             padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
             cursor: pointer; -webkit-user-select: none; user-select: none;
         }
-        .mon-event-header:active { background: #f0f0f0; }
+        .mon-event-header:active { background: #F1EFEA; }
         .mon-event-name { font-weight: 700; font-size: 14px; }
-        .mon-event-round { font-size: 11px; color: #9CA3AF; margin-left: 6px; }
+        .mon-event-round { font-size: 12px; color: #6B6862; margin-left: 6px; }
         .mon-event-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .mon-event-count { font-size: 13px; font-weight: 700; }
         .mon-event-count .done { color: #B8432A; }
-        .mon-event-count .sep { color: #9CA3AF; font-weight: 400; }
-        .mon-event-count .total { color: #9CA3AF; }
+        .mon-event-count .sep { color: #6B6862; font-weight: 400; }
+        .mon-event-count .total { color: #6B6862; }
 
         /* Status badge */
         .mon-badge {
-            font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+            font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
             white-space: nowrap;
         }
-        .mon-badge-callroom-done { background: #F6E4DF; color: #B8432A; }
-        .mon-badge-progress { background: #e8e8e8; color: #555555; }
-        .mon-badge-waiting { background: #f3f4f6; color: #6b7280; }
-        .mon-badge-race-done { background: #e5e7eb; color: #4b5563; }
+        .mon-badge-callroom-done { background: #F6E4DF; color: #A63E26; }
+        .mon-badge-progress { background: #E4E1DA; color: #5F5C56; }
+        .mon-badge-waiting { background: #F1EFEA; color: #5F5C56; }
+        .mon-badge-race-done { background: #E4E1DA; color: #4A4743; }
 
         /* Progress bar */
-        .mon-progress { height: 4px; background: #E5E7EB; border-radius: 2px; margin: 0 14px 8px; }
+        .mon-progress { height: 4px; background: #E4E1DA; border-radius: 2px; margin: 0 14px 8px; }
         .mon-progress-fill { height: 100%; border-radius: 2px; transition: width .3s; }
         .mon-progress-fill.pg-green { background: #C24A2E; }
         .mon-progress-fill.pg-blue { background: #6b6b6b; }
         .mon-progress-fill.pg-gray { background: #6B7280; }
 
         /* Detail (expandable) */
-        .mon-event-detail { display: none; border-top: 1px solid #E5E7EB; }
+        .mon-event-detail { display: none; border-top: 1px solid #E4E1DA; }
         .mon-event-detail.open { display: block; }
         .mon-heat-section { padding: 10px 14px; }
-        .mon-heat-title { font-size: 12px; font-weight: 700; color: #6b6b6b; margin-bottom: 6px; }
+        .mon-heat-title { font-size: 12px; font-weight: 700; color: #5F5C56; margin-bottom: 6px; }
         .mon-athlete-row {
             display: flex; align-items: center; padding: 6px 0;
-            border-bottom: 1px solid #E5E7EB; font-size: 13px;
+            border-bottom: 1px solid #E4E1DA; font-size: 13px;
         }
         .mon-athlete-row:last-child { border-bottom: none; }
         .mon-athlete-bib { width: 40px; font-weight: 700; text-align: center; }
         .mon-athlete-name { flex: 1; }
-        .mon-athlete-team { color: #9CA3AF; font-size: 11px; margin-left: 6px; }
+        .mon-athlete-team { color: #6B6862; font-size: 12px; margin-left: 6px; }
         .mon-athlete-status { width: 24px; text-align: center; font-size: 16px; }
 
         /* Empty state */
-        .mon-empty { text-align: center; padding: 40px 20px; color: #9CA3AF; }
+        .mon-empty { text-align: center; padding: 40px 20px; color: #6B6862; }
         .mon-empty-icon { font-size: 40px; margin-bottom: 8px; }
 
         @media (min-width: 768px) {
@@ -304,8 +304,9 @@
         waiting: '대기', race_done: '경기 완료'
     };
     const STATUS_ICON = {
-        callroom_done: '&#10003;', progress: '&#9679;',
-        waiting: '&#9711;', race_done: '&#127937;'
+        // 글자 기호·이모지 대신 선 아이콘과 CSS 점 (DESIGN_SYSTEM §2)
+        callroom_done: PaceIcons.svg('check', { size: 14 }), progress: uiDot('#C24A2E'),
+        waiting: uiDot(), race_done: PaceIcons.svg('flag', { size: 14 })
     };
     const STATUS_BADGE_CLASS = {
         callroom_done: 'mon-badge-callroom-done', progress: 'mon-badge-progress',
@@ -359,7 +360,7 @@
             <div class="mon-summary-item"><span class="num">${totalEvents}</span><span class="lbl">종목</span></div>
             <div class="mon-summary-item"><span class="num">${totalAthletes}</span><span class="lbl">선수</span></div>
             <div class="mon-summary-item"><span class="num" style="color:#B8432A">${totalCIn}</span><span class="lbl">출석</span></div>
-            <div class="mon-summary-item"><span class="num" style="color:#E53935">${totalNS}</span><span class="lbl">결석</span></div>
+            <div class="mon-summary-item"><span class="num" style="color:#B4232C">${totalNS}</span><span class="lbl">결석</span></div>
         `;
 
         if (filtered.length === 0) {
@@ -497,27 +498,27 @@
                 if (isWindAffected(r.event_name)) {
                     if (r.wind != null && isFinite(r.wind)) {
                         const wColor = r.wind > 2.0 ? '#dc2626' : '#059669';
-                        windHtml = `<span style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:3px;background:#f3f4f6;color:${wColor};font-size:9px;font-weight:600;font-family:monospace;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> ${fmtWind(r.wind)}</span>`;
+                        windHtml = `<span style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:3px;background:#F1EFEA;color:${wColor};font-size:12px;font-weight:600;font-family:monospace;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> ${fmtWind(r.wind)}</span>`;
                     } else {
-                        windHtml = `<span style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:3px;background:#f9fafb;color:#9ca3af;font-size:9px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> 무측정</span>`;
+                        windHtml = `<span style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:3px;background:#FAF9F6;color:#6B6862;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M9.59 4.59A2 2 0 1 1 11 8H2"/><path d="M17.73 2.27A2.5 2.5 0 1 1 19.5 7H2"/><path d="M14.83 21.41A2 2 0 1 0 16.24 18H2"/></svg> 무측정</span>`;
                     }
                 }
                 return `
-                    <div style="flex:0 0 auto;min-width:220px;background:#fff;border:1px solid #e5e7eb;border-left:4px solid ${color};border-radius:8px;padding:9px 12px;">
+                    <div style="flex:0 0 auto;min-width:220px;background:#fff;border:1px solid #E4E1DA;border-left:4px solid ${color};border-radius:8px;padding:9px 12px;">
                         <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-                            <span style="background:${color};color:#fff;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;">${label}</span>
-                            <span style="font-size:10px;color:#6b7280;">${gender} · ${esc(ctx)}</span>
+                            <span style="background:${color};color:#fff;padding:1px 6px;border-radius:3px;font-size:12px;font-weight:700;">${label}</span>
+                            <span style="font-size:12px;color:#5F5C56;">${gender} · ${esc(ctx)}</span>
                         </div>
-                        <div style="font-weight:700;font-size:13px;color:#1f2937;">${esc(r.event_name)} <span style="color:${color};font-family:monospace;">${esc(r.new_value)}</span>${windHtml}</div>
-                        <div style="font-size:11px;color:#4b5563;margin-top:2px;">${esc(r.athlete_name || '')}${r.athlete_team ? ' · ' + esc(r.athlete_team) : ''}</div>
+                        <div style="font-weight:700;font-size:13px;color:#0E0E10;">${esc(r.event_name)} <span style="color:${color};font-family:monospace;">${esc(r.new_value)}</span>${windHtml}</div>
+                        <div style="font-size:12px;color:#4A4743;margin-top:2px;">${esc(r.athlete_name || '')}${r.athlete_team ? ' · ' + esc(r.athlete_team) : ''}</div>
                     </div>
                 `;
             }).join('');
             el.innerHTML = `
-                <div style="background:linear-gradient(135deg,#fff8e1,#ffecb3);border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;">
+                <div style="background:linear-gradient(135deg,#FEF6DC,#ffecb3);border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
                         <span style="font-size:16px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-emoji"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/><path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/><path d="M10 17h4v4h-4z"/><path d="M8 21h8"/></svg></span>
-                        <strong style="font-size:13px;color:#92400e;">최근 갱신 기록</strong>
+                        <strong style="font-size:13px;color:#8A5A00;">최근 갱신 기록</strong>
                     </div>
                     <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;">${cards}</div>
                 </div>

@@ -14,7 +14,7 @@
     'use strict';
 
     var STORAGE_KEY = 'pace_lang';
-    var DICT_VERSION = (window.PACE_I18N_VERSION || '22');   // 2026-11-21: WaveLight 프로그램 범위에 맞춘 구간 안내
+    var DICT_VERSION = (window.PACE_I18N_VERSION || '23');   // 2026-12-17: 디자인 정리 — 기호를 뺀 버튼·제목 문구
     var LANGS = [
         { code: 'ko', label: '한국어', short: 'KO' },
         { code: 'en', label: 'English', short: 'EN' },
@@ -300,12 +300,12 @@
         box._inline = inline;
         var globe = document.createElement('span');
         if (window.PaceIcons) globe.innerHTML = PaceIcons.svg('globe', { size: 16 }); else globe.textContent = 'A';
-        globe.style.cssText = 'font-size:11px;line-height:1;margin-right:2px;opacity:.7';
+        globe.style.cssText = 'font-size:12px;line-height:1;margin-right:2px;opacity:.7';
         box.appendChild(globe);
         LANGS.forEach(function (l) {
             var b = document.createElement('button');
             b.type = 'button'; b.textContent = l.short; b.setAttribute('data-lang', l.code); b.setAttribute('title', (({ en: { ko: 'Korean', en: 'English', ja: 'Japanese' }, ja: { ko: '韓国語', en: '英語', ja: '日本語' } })[getLang()] || {})[l.code] || l.label);   // 보는 언어로 (2026-10-22)
-            b.style.cssText = 'border:0;background:transparent;cursor:pointer;font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;line-height:1.3;transition:all .15s;color:' + (inline ? '#6b7280' : '#cdd3df');
+            b.style.cssText = 'border:0;background:transparent;cursor:pointer;font-size:12px;font-weight:700;padding:2px 6px;border-radius:999px;line-height:1.3;transition:all .15s;color:' + (inline ? '#5F5C56' : '#cdd3df');
             b.addEventListener('click', function () { setLang(l.code); });
             box.appendChild(b);
         });
@@ -326,7 +326,7 @@
     function updateSwitcherActive(lang) {
         if (!switcherEl) return;
         var inline = switcherEl._inline, btns = switcherEl.querySelectorAll('button[data-lang]');
-        for (var i = 0; i < btns.length; i++) { var on = btns[i].getAttribute('data-lang') === lang; btns[i].style.background = on ? '#C24A2E' : 'transparent'; btns[i].style.color = on ? '#fff' : (inline ? '#6b7280' : '#cdd3df'); }
+        for (var i = 0; i < btns.length; i++) { var on = btns[i].getAttribute('data-lang') === lang; btns[i].style.background = on ? '#C24A2E' : 'transparent'; btns[i].style.color = on ? '#fff' : (inline ? '#5F5C56' : '#cdd3df'); }
     }
 
     function init() {
