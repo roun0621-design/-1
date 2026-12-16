@@ -7593,8 +7593,10 @@ async function _pgBootAsync() {
                 setConfigKey('admin_pw', bcrypt.hashSync(existingPw, 10));
             }
         }
-        if (!_configCache.has('operation_key')) setConfigKey('operation_key', process.env.OPERATION_KEY || '1234');
-        if (!_opKeyIsHash(ACCESS_KEYS.operation)) setDefaultOperationKey(ACCESS_KEYS.operation);
+        // 기본 운영키: 처음부터 해시로 쓴다 (2026-12-17). 예전엔 평문을 먼저 쓰고 곧바로 해시를 썼는데, PG 의 setConfigKey 는 기다리지 않는 쓰기라
+        //   두 쓰기가 서로 다른 연결에서 순서가 뒤바뀌면 DB 에 평문이 남았다(메모리에는 해시) — 새 DB 첫 부팅에서 가끔.
+        if (!_configCache.has('operation_key')) setDefaultOperationKey(process.env.OPERATION_KEY || '1234');
+        else if (!_opKeyIsHash(ACCESS_KEYS.operation)) setDefaultOperationKey(ACCESS_KEYS.operation);
         if (!_configCache.has('record_officer_key')) setConfigKey('record_officer_key', process.env.RECORD_OFFICER_KEY || '');
         console.log(`  [PG cache] config: ${_configCache.size} keys, opkey: ${_opKeyCache.size} keys`);
     } catch (e) { console.error('[PG cache load] failed:', e.message); }

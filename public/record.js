@@ -940,21 +940,26 @@ async function switchTrackHeat(heatId, btn) {
 //   (2026-12-17 검토) 예전엔 부를 때마다 비워서, 다른 칸을 저장하거나(Enter) 실시간 신호·재연결로 다시 읽으면 아직 저장하지 않은 칸의 값이 사라졌다.
 //   이제 기본은 보존: 명단에서 빠진 선수의 것만 지우고, renderTrackTable 이 입력칸에 그대로 다시 채운다.
 async function loadTrackHeatData(opts) {
+    // 읽는 사이에 조·종목을 바꿨으면 버린다 — 늦게 도착한 옛 조의 명단·기록이 새 종목 화면을 덮어쓰지 않게 (재연결·신호로 인한 다시 읽기가 종목 전환과 겹칠 수 있다)
+    const _hid = state.heatId, _evId = state.selectedEventId;
+    if (!_hid) return;
+    const _stale = () => state.heatId !== _hid || state.selectedEventId !== _evId;
     // Show checked_in athletes + no_show as DNS
-    let allEntries = await API.getHeatEntries(state.heatId);
+    let allEntries = await API.getHeatEntries(_hid);
     // [JOINT] 합동 모드: 다른 대회 멤버 heat 의 entries 도 합치기
     if (isJointMode()) {
         _attachCurrentEventBadge(allEntries);
         const extra = await fetchJointExtraEntries();
         allEntries = allEntries.concat(extra);
     }
-    state.heatEntries = allEntries.filter(e => e.status === 'checked_in' || e.status === 'no_show');
 
-    let allResults = await API.getResults(state.heatId);
+    let allResults = await API.getResults(_hid);
     if (isJointMode()) {
         const extraR = await fetchJointExtraResults();
         allResults = allResults.concat(extraR);
     }
+    if (_stale()) return;
+    state.heatEntries = allEntries.filter(e => e.status === 'checked_in' || e.status === 'no_show');
     state.results = allResults;
 
     if (opts && opts.reset) state._pendingInlineTrack = {};
@@ -1468,8 +1473,10 @@ function setFieldMode(mode) {
 }
 
 async function loadFieldDistanceData() {
-    let allEntries = await API.getHeatEntries(state.heatId);
-    let allResults = await API.getResults(state.heatId);
+    const _hid = state.heatId, _evId = state.selectedEventId;      // 읽는 사이에 조·종목을 바꿨으면 버린다 (loadTrackHeatData 와 같은 이유)
+    if (!_hid) return;
+    let allEntries = await API.getHeatEntries(_hid);
+    let allResults = await API.getResults(_hid);
     if (isJointMode()) {
         _attachCurrentEventBadge(allEntries);
         const extra = await fetchJointExtraEntries();
@@ -1477,6 +1484,7 @@ async function loadFieldDistanceData() {
         const extraR = await fetchJointExtraResults();
         allResults = allResults.concat(extraR);
     }
+    if (state.heatId !== _hid || state.selectedEventId !== _evId) return;
     state.heatEntries = allEntries.filter(e => e.status === 'checked_in' || e.status === 'no_show');
     state.results = allResults;
     renderFieldDistanceContent();
@@ -2441,9 +2449,11 @@ async function loadFieldHeightData() {
     //     옵티미스틱 머지를 완전히 제거. 서버 응답을 그대로 신뢰.
     //     toggleHeightMark 가 셀별 직렬화 + 동기 reload 패턴으로 동작하므로,
     //     이 함수가 호출되는 시점에는 직전 저장이 이미 끝나 있어 race 가 발생할 수 없음.
-    let allEntries = await API.getHeatEntries(state.heatId);
-    let allResults = await API.getResults(state.heatId);
-    let allHeightAttempts = await API.getHeightAttempts(state.heatId);
+    const _hid = state.heatId, _evId = state.selectedEventId;      // 읽는 사이에 조·종목을 바꿨으면 버린다 (loadTrackHeatData 와 같은 이유)
+    if (!_hid) return;
+    let allEntries = await API.getHeatEntries(_hid);
+    let allResults = await API.getResults(_hid);
+    let allHeightAttempts = await API.getHeightAttempts(_hid);
     if (isJointMode()) {
         _attachCurrentEventBadge(allEntries);
         const extra = await fetchJointExtraEntries();
@@ -2453,6 +2463,7 @@ async function loadFieldHeightData() {
         const extraH = await fetchJointExtraHeightAttempts();
         allHeightAttempts = allHeightAttempts.concat(extraH);
     }
+    if (state.heatId !== _hid || state.selectedEventId !== _evId) return;
     state.heatEntries = allEntries.filter(e => e.status === 'checked_in' || e.status === 'no_show');
     state.heightAttempts = allHeightAttempts;
     state.results = allResults;
