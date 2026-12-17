@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/lib/responsive.css?v=1">
     <style>
         :root {
-            --green: #C24A2E; --red: #B4232C; --orange: #e5a100;
+            --green: #C24A2E; --ok: #17723F; --ok-light: #E3F1E8; --red: #B4232C; --orange: #e5a100;   /* --green 은 타탄(지금 · 선택), --ok 는 출석 · 완료(초록) — 틀 2 */
             --blue: #5F5C56; --gray: #5F5C56; --bg: #FAF9F6;
             --white: #fff; --text: #0E0E10; --text-muted: #6B6862;   /* 2026-12-17: 팔레트 값 — 예전 보조 글자(#9CA3AF)는 흰 바탕에서 2.5:1 */
             --border: #E4E1DA; --radius: 10px;
@@ -70,7 +70,7 @@
             font-weight:600; cursor:pointer; color:var(--text-muted);
             border-bottom:3px solid transparent; transition:all .15s;
         }
-        .m-gender-tabs button.active { color:var(--green); border-bottom-color:var(--green); }
+        .m-gender-tabs button.active { color:var(--text); font-weight:700; border-bottom-color:var(--green); }
 
         /* Filter tabs */
         .m-filter-tabs {
@@ -83,7 +83,7 @@
             border:1px solid var(--border); background:var(--white);
             font-size:12px; cursor:pointer; color:var(--text); font-weight:500;
         }
-        .m-filter-tabs button.active { background:var(--green); color:#fff; border-color:var(--green); }
+        .m-filter-tabs button.active { background:var(--text); color:#fff; border-color:var(--text); }
 
         /* Summary bar */
         .m-summary-bar {
@@ -121,20 +121,9 @@
             border:1px solid var(--border); overflow:hidden; transition:opacity .3s;
         }
         /* Status-specific card styles */
-        .m-event-card.st-callroom-done {
-            border-left:3px solid var(--green);
-        }
-        .m-event-card.st-progress {
-            border-left:3px solid var(--blue);
-        }
-        .m-event-card.st-waiting {
-            border-left:3px solid var(--border);
-            opacity:0.7;
-        }
-        .m-event-card.st-race-done {
-            border-left:3px solid var(--gray);
-            opacity:0.5;
-        }
+        /* 왼쪽 색 띠 없이(틀 §3) — 상태는 배지와 진행 막대 색으로 */
+        .m-event-card.st-waiting { opacity:0.75; }
+        .m-event-card.st-race-done { opacity:0.55; }
 
         .m-event-header {
             padding:12px 14px; display:flex; align-items:center; justify-content:space-between;
@@ -145,7 +134,7 @@
         .m-event-round { font-size:12px; color:var(--text-muted); margin-left:6px; }
         .m-event-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
         .m-event-count { font-size:13px; font-weight:700; }
-        .m-event-count .done { color:var(--green); }
+        .m-event-count .done { color:var(--text); }
         .m-event-count .sep { color:var(--text-muted); font-weight:400; }
         .m-event-count .total { color:var(--text-muted); }
 
@@ -154,17 +143,17 @@
             font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px;
             white-space:nowrap;
         }
-        .m-status-callroom-done { background:#F6E4DF; color:#A63E26; }
-        .m-status-progress { background:#E4E1DA; color:#5F5C56; }
+        .m-status-callroom-done { background:var(--ok-light); color:var(--ok); }
+        .m-status-progress { background:#F6E4DF; color:#A63E26; }
         .m-status-waiting { background:#F1EFEA; color:#5F5C56; }
         .m-status-race-done { background:#E4E1DA; color:#4A4743; }
 
         /* Progress bar */
         .m-progress { height:4px; background:var(--border); border-radius:2px; margin:0 14px 8px; }
         .m-progress-fill { height:100%; border-radius:2px; transition:width .3s; }
-        .m-progress-fill.pg-green { background:var(--green); }
-        .m-progress-fill.pg-blue { background:var(--blue); }
-        .m-progress-fill.pg-gray { background:var(--gray); }
+        .m-progress-fill.pg-green { background:var(--ok); }
+        .m-progress-fill.pg-blue { background:var(--green); }
+        .m-progress-fill.pg-gray { background:#C4C0B7; }
 
         /* Detail (expandable) */
         .m-event-detail { display:none; border-top:1px solid var(--border); }
@@ -428,7 +417,7 @@
         document.getElementById('summary-bar').innerHTML = `
             <div class="m-summary-item"><span class="num">${totalEvents}</span><span class="lbl">종목</span></div>
             <div class="m-summary-item"><span class="num">${totalAthletes}</span><span class="lbl">선수</span></div>
-            <div class="m-summary-item"><span class="num" style="color:var(--green)">${totalCIn}</span><span class="lbl">출석</span></div>
+            <div class="m-summary-item"><span class="num" style="color:var(--ok)">${totalCIn}</span><span class="lbl">출석</span></div>
             <div class="m-summary-item"><span class="num" style="color:var(--red)">${totalNS}</span><span class="lbl">결석</span></div>
         `;
 

@@ -521,16 +521,16 @@
                     </div>
 
                     <!-- 신규 계정 추가 폼 -->
-                    <div style="background:#FAF9F6;border:1px solid #e0d8c8;border-radius:8px;padding:14px;margin-bottom:14px;">
-                        <h5 style="margin:0 0 10px;font-size:14px;">+ 새 계정 추가</h5>
-                        <div class="admin-form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+                    <div class="adm-newbox">
+                        <div class="adm-subhead">새 계정 추가</div>
+                        <div class="admin-form-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
                             <div class="admin-form-group"><label>아이디 *</label><input id="new-user-username" placeholder="3-32자, 영문/숫자/._-"></div>
                             <div class="admin-form-group"><label>비밀번호 *</label><input id="new-user-password" type="password" placeholder="8자 이상"></div>
                             <div class="admin-form-group"><label>표시 이름</label><input id="new-user-display" placeholder="예: 홍길동"></div>
                             <div class="admin-form-group"><label>이메일</label><input id="new-user-email" type="email" placeholder="optional"></div>
                             <div class="admin-form-group">
                                 <label>역할 *</label>
-                                <select id="new-user-role" style="width:100%;padding:8px;border:1.5px solid #D6D3CB;border-radius:6px;">
+                                <select id="new-user-role" style="width:100%;">
                                     <option value="viewer">viewer (조회)</option>
                                     <option value="operator">operator (운영)</option>
                                     <option value="record_officer">record_officer (기록)</option>
@@ -539,10 +539,10 @@
                                 </select>
                             </div>
                         </div>
-                        <div style="margin-top:10px;text-align:right;">
+                        <div class="adm-actions">
+                            <span id="new-user-msg" style="font-size:12px;display:none;"></span>
                             <button class="btn btn-primary" onclick="adminUsers_create()">계정 생성</button>
                         </div>
-                        <div id="new-user-msg" style="margin-top:8px;font-size:12px;display:none;"></div>
                     </div>
 
                     <!-- 사용자 목록 -->
@@ -925,46 +925,47 @@
                     </div>
                     <div id="undo-list" class="t-xs t-muted">불러오는 중…</div>
                 </div>
+                <!-- 대회 정보 — 폼 배치(docs/DESIGN_SYSTEM.md §6-1): 구획(왼쪽 이름 · 오른쪽 항목 격자) → 끝 줄(오른쪽 끝 = 저장) -->
                 <div class="admin-card" id="card-comp-edit" style="scroll-margin-top:20px;">
                     <h4>대회 정보 수정</h4>
-                    <div class="admin-form-row">
-                        <div class="admin-form-group" style="flex:1;min-width:200px;"><label>대회명</label><input id="comp-edit-name"></div>
+                    <div class="adm-sec">
+                        <div class="adm-sec-head"><b>기본 정보</b><small>화면과 문서에 찍히는 이름 · 기간 · 장소</small></div>
+                        <div class="adm-grid">
+                            <div class="admin-form-group adm-f w12"><label for="comp-edit-name">대회명</label><input id="comp-edit-name"></div>
+                            <div class="admin-form-group adm-f w3"><label for="comp-edit-start">시작일</label><input type="date" id="comp-edit-start"></div>
+                            <div class="admin-form-group adm-f w3"><label for="comp-edit-end">종료일</label><input type="date" id="comp-edit-end"></div>
+                            <div class="admin-form-group adm-f w6"><label for="comp-edit-timezone">시간대 <span class="t-xs t-muted">(개최지)</span></label><input id="comp-edit-timezone" list="pace-tz-list" placeholder="Asia/Seoul"><datalist id="pace-tz-list"></datalist></div>
+                            <div class="admin-form-group adm-f w12"><label for="comp-edit-venue">장소</label><input id="comp-edit-venue"></div>
+                        </div>
                     </div>
-                    <div class="admin-form-row">
-                        <div class="admin-form-group"><label>시작일</label><input type="date" id="comp-edit-start"></div>
-                        <div class="admin-form-group"><label>종료일</label><input type="date" id="comp-edit-end"></div>
+                    <div class="adm-sec">
+                        <div class="adm-sec-head"><b>다른 언어 이름</b><small>영어 · 일본어 화면에 보이는 대회명. 비우면 한국어 이름이 그대로 보입니다</small></div>
+                        <div class="adm-grid">
+                            <div class="admin-form-group adm-f w6"><label for="comp-edit-name-en">대회명 (영문) <span class="t-xs t-muted">EN 화면용</span></label><input id="comp-edit-name-en" placeholder="2026 Aichi-Nagoya Asian Games Athletics"></div>
+                            <div class="admin-form-group adm-f w6"><label for="comp-edit-name-ja">대회명 (일문) <span class="t-xs t-muted">JA 화면용</span></label><input id="comp-edit-name-ja" placeholder="2026愛知・名古屋アジア競技大会 陸上競技"></div>
+                        </div>
                     </div>
-                    <div class="admin-form-row">
-                        <div class="admin-form-group" style="flex:1;"><label>장소</label><input id="comp-edit-venue"></div>
-                        <div class="admin-form-group"><label>시간대 <span class="t-xs t-muted">(개최지)</span></label><input id="comp-edit-timezone" list="pace-tz-list" placeholder="Asia/Seoul" style="width:170px;"><datalist id="pace-tz-list"></datalist></div>
-                    </div>
-                    <div class="admin-form-row">
-                        <div class="admin-form-group" style="flex:1;"><label>대회명 (영문) <span class="t-xs t-muted">EN 화면용</span></label><input id="comp-edit-name-en" placeholder="2026 Aichi-Nagoya Asian Games Athletics"></div>
-                        <div class="admin-form-group" style="flex:1;"><label>대회명 (일문) <span class="t-xs t-muted">JA 화면용</span></label><input id="comp-edit-name-ja" placeholder="2026愛知・名古屋アジア競技大会 陸上競技"></div>
-                        <div class="admin-form-group"><label>상태</label>
-                            <select id="comp-edit-status"><option value="upcoming">예정</option><option value="active">진행중</option><option value="completed">종료</option></select>
-                        </div>
-                        <div class="admin-form-group"><label>홈 노출</label>
-                            <select id="comp-edit-home-vis">
-                                <option value="auto">자동 (진행중 ±3일)</option>
-                                <option value="pinned">홈 상단 고정</option>
-                                <option value="hidden">홈에서 숨김</option>
-                            </select>
-                        </div>
-                        <div class="admin-form-group"><label>연맹</label>
-                            <select id="comp-edit-federation">
-                                <option value="">없음</option>
-                                <!-- Dynamically populated from federation_list -->
-                            </select>
-                        </div>
-                        <div class="admin-form-group"><label>운영 모드</label>
-                            <select id="comp-edit-mode" onchange="toggleEventBranding()">
-                                <option value="operation">운영용</option>
-                                <option value="display">노출용</option>
-                                <option value="event">행사용 (화이트라벨)</option>
-                            </select>
-                        </div>
-                        <div class="admin-form-group" id="comp-event-branding" style="flex-basis:100%;display:none;border-top:1px dashed #D6D3CB;padding-top:12px;margin-top:6px;">
+                    <div class="adm-sec">
+                        <div class="adm-sec-head"><b>운영</b><small>진행 상태 · 홈 화면 노출 · 운영 방식</small></div>
+                        <div class="adm-grid">
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-status">상태</label>
+                                <select id="comp-edit-status"><option value="upcoming">예정</option><option value="active">진행중</option><option value="completed">종료</option></select>
+                            </div>
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-home-vis">홈 노출</label>
+                                <select id="comp-edit-home-vis">
+                                    <option value="auto">자동 (진행중 ±3일)</option>
+                                    <option value="pinned">홈 상단 고정</option>
+                                    <option value="hidden">홈에서 숨김</option>
+                                </select>
+                            </div>
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-mode">운영 모드</label>
+                                <select id="comp-edit-mode" onchange="toggleEventBranding()">
+                                    <option value="operation">운영용</option>
+                                    <option value="display">노출용</option>
+                                    <option value="event">행사용 (화이트라벨)</option>
+                                </select>
+                            </div>
+                            <div class="adm-f w12 adm-sub" id="comp-event-branding" style="display:none;">
                             <label style="font-weight:700;color:#B8432A;"><svg class="ui-icon" width="1em" height="1em" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:4px;"><path d="M6 16a4 4 0 0 0 4-4V10h28v2a4 4 0 0 0 4 4v16a4 4 0 0 0-4 4v2H10v-2a4 4 0 0 0-4-4z"/><path d="M19 10v28" stroke-dasharray="3 3"/></svg> 행사(화이트라벨) 브랜딩</label>
                             <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px;">
                                 <div>
@@ -1008,30 +1009,46 @@
                             </div>
                             <div class="t-xs t-muted" style="margin-top:8px;">이미지 업로드는 먼저 <b>저장</b> 후 가능. 슬러그·색 변경도 저장을 눌러야 반영됩니다.</div>
                         </div>
-                        <div class="admin-form-group"><label>부 구분</label>
-                            <select id="comp-edit-division">
-                                <option value="">없음</option>
-                                <option value="pro">실업부</option>
-                                <option value="univ">대학부</option>
-                                <option value="high">고등부</option>
-                                <option value="middle">중등부</option>
-                                <option value="general">일반부</option>
-                            </select>
-                        </div>
-                        <div class="admin-form-group"><label>대회 시리즈 (CR 연결)</label>
-                            <select id="comp-edit-series">
-                                <option value="">없음</option>
-                            </select>
                         </div>
                     </div>
-                    <div class="admin-form-row">
-                        <div class="admin-form-group" style="flex:1;"><label>대표 영상 URL (YouTube)</label><input id="comp-edit-video" placeholder="https://youtube.com/watch?v=..."></div>
-                        <button class="btn btn-outline" style="margin-top:20px;white-space:nowrap;" onclick="previewCompVideo()">미리보기</button>
+                    <div class="adm-sec">
+                        <div class="adm-sec-head"><b>분류</b><small>연맹 · 부 · 시리즈(대회기록 연결)</small></div>
+                        <div class="adm-grid">
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-federation">연맹</label>
+                                <select id="comp-edit-federation">
+                                    <option value="">없음</option>
+                                    <!-- Dynamically populated from federation_list -->
+                                </select>
+                            </div>
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-division">부 구분</label>
+                                <select id="comp-edit-division">
+                                    <option value="">없음</option>
+                                    <option value="pro">실업부</option>
+                                    <option value="univ">대학부</option>
+                                    <option value="high">고등부</option>
+                                    <option value="middle">중등부</option>
+                                    <option value="general">일반부</option>
+                                </select>
+                            </div>
+                            <div class="admin-form-group adm-f w4"><label for="comp-edit-series">대회 시리즈 (CR 연결)</label>
+                                <select id="comp-edit-series">
+                                    <option value="">없음</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <button class="btn btn-primary" onclick="saveCompSettings()">저장</button>
-                        <button class="btn btn-outline" onclick="cloneCompetition()" title="종목 구조·문서 양식·상장 양식·시간표 틀을 새 대회로 복사합니다 (선수·기록은 제외)">다음 대회로 복제</button>
+                    <div class="adm-sec">
+                        <div class="adm-sec-head"><b>영상</b><small>대시보드의 '영상' 버튼으로 열리는 대표 영상</small></div>
+                        <div class="adm-grid">
+                            <div class="admin-form-group adm-f w12"><label for="comp-edit-video">대표 영상 URL (YouTube)</label>
+                                <div class="adm-f-row"><input id="comp-edit-video" placeholder="https://youtube.com/watch?v=..."><button class="btn btn-outline" onclick="previewCompVideo()">미리보기</button></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="adm-actions adm-foot">
                         <span class="t-xs t-muted">복제: 종목(출전·기록 없이)·문서/상장 양식·시간표 틀. 명단은 새 대회에 다시 올립니다.</span>
+                        <button class="btn btn-outline" onclick="cloneCompetition()" title="종목 구조·문서 양식·상장 양식·시간표 틀을 새 대회로 복사합니다 (선수·기록은 제외)">다음 대회로 복제</button>
+                        <button class="btn btn-primary" onclick="saveCompSettings()">저장</button>
                     </div>
                 </div>
 
@@ -1069,9 +1086,9 @@
                             <span id="quick-logo-right-status" style="font-size:12px;color:var(--green);"></span>
                         </div>
                     </div>
-                    <div style="margin-top:14px;">
+                    <div class="adm-actions adm-foot" style="margin-top:16px;">
+                        <span id="quick-judge-save-status" style="font-size:12px;color:var(--success);font-weight:600;"></span>
                         <button class="btn btn-primary" onclick="saveQuickJudgeLogo()">저장</button>
-                        <span id="quick-judge-save-status" style="font-size:12px;color:var(--green);font-weight:600;margin-left:10px;"></span>
                     </div>
                 </div>
 
@@ -1114,10 +1131,10 @@
                             <div class="admin-form-group"><label>사이트 이름</label><input id="org-site-name" placeholder="비우면 조직 이름"></div>
                             <div class="admin-form-group"><label>전용 도메인</label><input id="org-domain" placeholder="예: results.jaaf.or.jp (선택)"></div>
                         </div>
-                        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-                            <button type="submit" class="btn btn-primary" id="org-save-btn">조직 추가</button>
-                            <button type="button" class="btn btn-outline" id="org-cancel-btn" onclick="orgReset()" hidden>취소</button>
+                        <div class="adm-actions adm-foot">
                             <span id="org-form-hint" class="t-muted" style="font-size:12px;">주소는 만든 뒤에도 바꿀 수 있지만, 바꾸면 그 조직의 링크가 모두 바뀝니다.</span>
+                            <button type="button" class="btn btn-outline" id="org-cancel-btn" onclick="orgReset()" hidden>취소</button>
+                            <button type="submit" class="btn btn-primary" id="org-save-btn">조직 추가</button>
                         </div>
                     </form>
                 </div>
@@ -1197,8 +1214,9 @@
                         <label style="font-weight:600;font-size:13px;display:block;margin-bottom:6px;">운영 매뉴얼 (HTML)</label>
                         <textarea id="sc-manual-html" rows="10" style="width:100%;padding:10px;border:1.5px solid var(--gray);border-radius:var(--radius);font-size:12px;font-family:monospace;resize:vertical;" placeholder="기본 매뉴얼 사용 (비워두기)"></textarea>
                     </div>
-                    <div style="display:flex;gap:8px;justify-content:flex-end;">
-                        <button class="btn btn-ghost" onclick="loadSiteConfigAdmin()">초기화 (서버에서 불러오기)</button>
+                    <div class="adm-actions adm-foot">
+                        <span></span>
+                        <button class="btn btn-outline" onclick="loadSiteConfigAdmin()">초기화 (서버에서 불러오기)</button>
                         <button class="btn btn-primary" onclick="saveSiteConfig()">사이트 설정 저장</button>
                     </div>
                 </div>
@@ -1489,8 +1507,6 @@ POST /api/external/event-result-link/batch<br>
                             <h4 id="pacing-editor-title" style="margin:0;">800m 페이싱 설정</h4>
                             <div style="display:flex;gap:6px;">
                                 <button class="btn btn-sm btn-outline" onclick="addPacingSegmentAll()">+ 구간</button>
-                                <button class="btn btn-sm btn-danger" onclick="deletePacingConfig()">삭제</button>
-                                <button class="btn btn-sm btn-primary" onclick="savePacingConfig()">저장</button>
                             </div>
                         </div>
                         <!-- Notice text -->
@@ -1501,6 +1517,11 @@ POST /api/external/event-result-link/batch<br>
                         <!-- 4-color side-by-side table rendered here -->
                         <div id="pacing-grid-container"></div>
                         <div id="pacing-dist-warning" style="margin-top:6px;"></div>
+                        <div class="adm-actions adm-foot" style="margin-top:14px;">
+                            <button class="btn btn-danger" onclick="deletePacingConfig()">삭제</button>
+                            <span></span>
+                            <button class="btn btn-primary" onclick="savePacingConfig()">저장</button>
+                        </div>
                     </div>
 
                     <!-- WaveLight 시스템 파일(.pc2) — 색 한 줄이 파일 하나 (2026-11-20, lib/pacingExport.js) -->
@@ -2279,10 +2300,10 @@ POST /api/external/event-result-link/batch<br>
                     </div>
 
                     <!-- Save / Actions -->
-                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                        <button class="btn btn-primary" onclick="saveDocTemplates()">설정 저장</button>
+                    <div class="adm-actions adm-foot">
+                        <span id="doc-save-status" style="font-size:12px;color:var(--success);font-weight:600;"></span>
                         <button class="btn btn-outline" onclick="resetDocTemplates()">기본값 복원</button>
-                        <span id="doc-save-status" style="font-size:12px;color:var(--green);font-weight:600;"></span>
+                        <button class="btn btn-primary" onclick="saveDocTemplates()">설정 저장</button>
                     </div>
                 </div>
             </div>
@@ -2354,10 +2375,10 @@ POST /api/external/event-result-link/batch<br>
                         </div>
                     </div>
 
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid #E4E1DA;padding-top:12px;">
-                        <button class="btn btn-primary" onclick="generateCertificates()">상장 PDF 일괄 생성</button>
+                    <div class="adm-actions adm-foot">
+                        <span id="cert-gen-status" style="font-size:12px;color:var(--success);font-weight:600;"></span>
                         <button class="btn btn-outline" onclick="previewCertificate()">양식 미리보기</button>
-                        <span id="cert-gen-status" style="font-size:12px;color:var(--green);font-weight:600;"></span>
+                        <button class="btn btn-primary" onclick="generateCertificates()">상장 PDF 일괄 생성</button>
                     </div>
                 </div>
 
@@ -2661,11 +2682,11 @@ POST /api/external/event-result-link/batch<br>
                         <label class="t-xs" style="font-weight:600;">내용</label>
                         <textarea id="push-body" rows="2" placeholder="예: 남자 100m 결승 곧 시작합니다." style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;"></textarea>
                     </div>
-                    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                        <button class="btn btn-primary" onclick="sendPushNotice()">공지 발송</button>
+                    <div class="t-xs t-muted" style="margin-top:10px;">Firebase 설정(환경변수) 전에는 발송이 비활성(미설정) 상태로 표시됩니다.</div>
+                    <div class="adm-actions adm-foot" style="margin-top:14px;">
                         <span id="push-send-status" style="font-size:12px;font-weight:600;"></span>
+                        <button class="btn btn-primary" onclick="sendPushNotice()">공지 발송</button>
                     </div>
-                    <div class="t-xs t-muted" style="margin-top:8px;">Firebase 설정(환경변수) 전에는 발송이 비활성(미설정) 상태로 표시됩니다.</div>
                 </div>
 
                 <!-- A. 발송 설정 -->
@@ -2675,7 +2696,7 @@ POST /api/external/event-result-link/batch<br>
                         <strong>알리고 가입 안내:</strong> <a href="https://smartsms.aligo.in/" target="_blank" rel="noopener">smartsms.aligo.in</a> 가입 → 발신번호 등록 → API 키 발급 → 아래에 입력하세요.<br>
                         <strong>시뮬레이션 모드</strong>가 켜져 있으면 실제 발송 없이 로그만 기록됩니다 (가입 전 테스트용).
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                    <div class="adm-autogrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
                         <div>
                             <label class="t-xs">Provider</label>
                             <select id="sms-cfg-provider" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;">
@@ -2720,17 +2741,16 @@ POST /api/external/event-result-link/batch<br>
                             </label>
                         </div>
                     </div>
-                    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <div class="adm-actions adm-foot" style="margin-top:16px;">
+                        <span class="t-muted t-xs">이번 달 발송: <span id="sms-cfg-sent-count">0</span>건 <span id="sms-cfg-save-status" style="margin-left:10px;color:var(--success);font-weight:600;"></span></span>
                         <button class="btn btn-primary" onclick="saveSmsConfig()">설정 저장</button>
-                        <span id="sms-cfg-save-status" style="font-size:12px;color:var(--green);font-weight:600;"></span>
-                        <span class="t-muted t-xs">이번 달 발송: <span id="sms-cfg-sent-count">0</span>건</span>
                     </div>
                 </div>
 
                 <!-- B. 단건 발송 -->
                 <div class="admin-card" id="card-sms-test">
                     <h4>단건 발송 · 테스트</h4>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                    <div class="adm-autogrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
                         <div>
                             <label class="t-xs">수신 번호</label>
                             <input type="text" id="sms-send-phone" placeholder="01012345678" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;">
@@ -2743,12 +2763,12 @@ POST /api/external/event-result-link/batch<br>
                             </div>
                         </div>
                     </div>
-                    <div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                        <button class="btn btn-primary" onclick="sendSingleSms()">발송</button>
+                    <div class="adm-actions adm-foot" style="margin-top:14px;">
+                        <span id="sms-send-status" style="font-size:12px;font-weight:600;"></span>
                         <label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer;color:#8A5A00;font-weight:600;">
                             <input type="checkbox" id="sms-send-force-real"> 실제 발송 (시뮬레이션 무시)
                         </label>
-                        <span id="sms-send-status" style="font-size:12px;font-weight:600;"></span>
+                        <button class="btn btn-primary" onclick="sendSingleSms()">발송</button>
                     </div>
                     <p class="t-xs t-muted" style="margin-top:6px;">체크하면 시뮬레이션 모드여도 이 테스트 1건은 실제로 발송됩니다(요금 발생). API Key·발신번호 저장 필수.</p>
                 </div>
@@ -2845,12 +2865,12 @@ POST /api/external/event-result-link/batch<br>
                         <div class="t-xs t-muted" style="margin-bottom:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#d97706;" class="ui-emoji"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 선수 휴대폰 번호는 athlete.phone 컬럼에서 가져옵니다. 비어 있는 선수는 자동 시뮬레이션 실패로 기록됩니다.</div>
                         <button class="btn btn-sm btn-warning" onclick="dryRunSmsBatch()">먼저 미리보기 (발송 없이 대상자 표시)</button>
                     </div>
-                    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                        <button class="btn btn-primary" onclick="runSmsBatch()">일괄 발송 실행</button>
+                    <div class="adm-actions adm-foot">
+                        <span id="sms-batch-status" style="font-size:12px;font-weight:600;"></span>
                         <label style="font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer;color:#8A5A00;font-weight:600;">
                             <input type="checkbox" id="sms-batch-force-real"> 실제 발송 (시뮬레이션 무시)
                         </label>
-                        <span id="sms-batch-status" style="font-size:12px;font-weight:600;"></span>
+                        <button class="btn btn-primary" onclick="runSmsBatch()">일괄 발송 실행</button>
                     </div>
                     <p class="t-xs t-muted" style="margin-top:6px;">체크하면 시뮬레이션 모드여도 실제로 발송됩니다(대상자 전원, 요금 발생). API Key·발신번호 저장 필수.</p>
                     <div id="sms-batch-result" style="margin-top:10px;font-size:12px;"></div>
@@ -2872,7 +2892,7 @@ POST /api/external/event-result-link/batch<br>
                 <div class="admin-card" id="card-email-config">
                     <h4 style="margin-bottom:8px;">이메일 발송 설정 (SMTP)</h4>
                     <p class="adm-lead">회사 메일(SMTP)이나 SendGrid·SES 같은 서비스의 SMTP 주소를 넣습니다. <b>시뮬레이션 모드</b>가 켜져 있으면 실제로 보내지 않고 이력만 남깁니다.</p>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                    <div class="adm-autogrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
                         <div><label class="t-xs">SMTP 호스트</label><input type="text" id="em-cfg-host" placeholder="smtp.example.com" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;"></div>
                         <div><label class="t-xs">포트</label><input type="number" id="em-cfg-port" placeholder="587" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;"></div>
                         <div><label class="t-xs">계정</label><input type="text" id="em-cfg-user" placeholder="SMTP 로그인 계정" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;"></div>
@@ -2882,14 +2902,18 @@ POST /api/external/event-result-link/batch<br>
                         <div style="grid-column:1 / -1;"><label class="t-xs">기본 제목 (변수: {athlete_name} {team} {event_name} {rank_label} {record_value} {competition_name} {cert_url} {org_name})</label><input type="text" id="em-cfg-subject" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;"></div>
                         <div style="grid-column:1 / -1;"><label class="t-xs">기본 본문</label><textarea id="em-cfg-body" rows="5" style="width:100%;padding:6px;border:1px solid var(--gray);border-radius:6px;font-family:inherit;"></textarea></div>
                     </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;">
+                    <div class="adm-opts" style="margin:14px 0 0;">
                         <label class="t-checkbox-row"><input type="checkbox" id="em-cfg-secure"> SSL(465)</label>
                         <label class="t-checkbox-row"><input type="checkbox" id="em-cfg-sim" checked> 시뮬레이션 모드</label>
-                        <button class="btn btn-primary btn-sm" onclick="saveEmailConfig()">저장</button><span id="em-cfg-save-status" class="t-sm t-muted"></span>
-                        <span style="flex:1"></span>
-                        <input type="email" id="em-test-to" placeholder="시험 발송 받을 주소" style="padding:6px;border:1px solid var(--gray);border-radius:6px;min-width:220px;">
-                        <button class="btn btn-outline btn-sm" onclick="sendEmailTest(false)">시험 발송</button>
-                        <button class="btn btn-outline btn-sm" onclick="sendEmailTest(true)" title="시뮬레이션 모드여도 이 한 통은 실제로 보냅니다">실제로 보내기</button>
+                    </div>
+                    <div class="adm-actions adm-foot" style="margin-top:16px;">
+                        <span class="adm-f-row" style="flex:1 1 320px;justify-content:flex-start;">
+                            <input type="email" id="em-test-to" placeholder="시험 발송 받을 주소" style="max-width:260px;">
+                            <button class="btn btn-outline btn-sm" onclick="sendEmailTest(false)">시험 발송</button>
+                            <button class="btn btn-outline btn-sm" onclick="sendEmailTest(true)" title="시뮬레이션 모드여도 이 한 통은 실제로 보냅니다">실제로 보내기</button>
+                        </span>
+                        <span id="em-cfg-save-status" class="t-sm t-muted"></span>
+                        <button class="btn btn-primary" onclick="saveEmailConfig()">저장</button>
                     </div>
                 </div>
                 <div class="admin-card" id="card-email-send">
@@ -2904,9 +2928,11 @@ POST /api/external/event-result-link/batch<br>
                         <label class="t-sm">순위 <input type="number" id="em-send-from" value="1" min="1" style="width:56px;padding:5px;border:1px solid var(--gray);border-radius:6px;"> ~ <input type="number" id="em-send-to" value="3" min="1" style="width:56px;padding:5px;border:1px solid var(--gray);border-radius:6px;"></label>
                         <label class="t-checkbox-row"><input type="checkbox" id="em-send-finishers"> 완주자 전원</label>
                         <label class="t-checkbox-row"><input type="checkbox" id="em-send-skip" checked> 이미 보낸 선수 건너뜀</label>
-                        <button class="btn btn-primary btn-sm" onclick="sendCertificateEmails(false)">발송</button>
-                        <button class="btn btn-outline btn-sm" onclick="sendCertificateEmails(true)" title="시뮬레이션 모드여도 이번 일괄은 실제로 보냅니다">실제로 발송</button>
+                    </div>
+                    <div class="adm-actions adm-foot" style="margin-top:16px;">
                         <span id="em-send-status" class="t-sm t-muted"></span>
+                        <button class="btn btn-outline" onclick="sendCertificateEmails(true)" title="시뮬레이션 모드여도 이번 일괄은 실제로 보냅니다">실제로 발송</button>
+                        <button class="btn btn-primary" onclick="sendCertificateEmails(false)">발송</button>
                     </div>
                     <div id="em-send-result" class="t-sm" style="margin-top:8px;"></div>
                 </div>
@@ -3962,10 +3988,11 @@ POST /api/external/event-result-link/batch<br>
                         <div class="admin-form-group"><label>이메일 <span class="t-xs t-muted">(기록증 이메일 발송용)</span></label><input id="ath-edit-email" type="email" value="${(a.email || '').replace(/"/g, '&quot;')}" placeholder="name@example.com"></div>
                         <div class="admin-form-group"><label>학년</label><select id="ath-edit-grade" style="width:80px;"><option value="">-</option>${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${a.grade==g?'selected':''}>${g}학년</option>`).join('')}</select></div>
                     </div>
-                    <div style="display:flex;gap:8px;margin-top:8px;">
-                        <button class="btn btn-sm btn-primary" onclick="saveAthleteDetail(${a.id})">저장</button>
+                    <div class="adm-actions adm-foot" style="margin-top:12px;">
                         <button class="btn btn-danger btn-sm" onclick="deleteAthlete(${a.id},'${a.name.replace(/'/g,"\\'")}')">삭제</button>
+                        <span></span>
                         <button class="btn btn-outline btn-sm" onclick="anonymizeAthlete(${a.id},'${a.name.replace(/'/g,"\\'")}')" title="개인정보 삭제 요청 처리 — 이름을 비공개로 바꾸고 연락처·이메일·생년월일을 지웁니다. 기록은 남습니다.">개인정보 삭제</button>
+                        <button class="btn btn-sm btn-primary" onclick="saveAthleteDetail(${a.id})">저장</button>
                     </div>
                 </div>
                 <div>
@@ -6271,10 +6298,11 @@ POST /api/external/event-result-link/batch<br>
                         </div>
                     </div>
                     <input type="hidden" id="em-id" value="${e.id}">
-                    <div style="display:flex;gap:8px;margin-top:10px;">
-                        <button class="btn btn-sm btn-primary" onclick="saveEventFromModal()">저장</button>
-                        <button class="btn btn-outline btn-sm" onclick="forceEventStatus(${e.id})" title="검증 없이 강제 상태 변경">강제 변경</button>
+                    <div class="adm-actions adm-foot" style="margin-top:12px;">
                         <button class="btn btn-danger btn-sm" onclick="deleteEventFromModal()">삭제</button>
+                        <span></span>
+                        <button class="btn btn-outline btn-sm" onclick="forceEventStatus(${e.id})" title="검증 없이 강제 상태 변경">강제 변경</button>
+                        <button class="btn btn-sm btn-primary" onclick="saveEventFromModal()">저장</button>
                     </div>
                 </div>
                 <!-- Sub-event Management (Combined events only) -->

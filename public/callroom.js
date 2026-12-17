@@ -114,9 +114,9 @@ function renderMatrix() {
             const schedEvt = fin ? _crScheduleMap[fin.id] : (semi ? _crScheduleMap[semi.id] : (prelim ? _crScheduleMap[prelim.id] : null));
             let timeBadge = '';
             if (schedEvt && schedEvt.time) {
-                const tColor = schedEvt.is_today ? '#C24A2E' : '#999';
+                const tColor = schedEvt.is_today ? '#0E0E10' : '#6B6862';   // 시간은 중립색 — 타탄은 '지금'에만 (틀 2)
                 const crBadge = isCallRoomWindow(schedEvt.callroom_time, schedEvt.scheduled_date) ? ' <span class="ico-callroom">Call Room</span>' : '';
-                timeBadge = `<span style="font-size:12px;color:${tColor};padding:1px 4px;border-radius:4px;background:${schedEvt.is_today ? '#F6E4DF' : '#F1EFEA'};margin-left:3px;font-variant-numeric:tabular-nums;" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
+                timeBadge = `<span style="font-size:12px;color:${tColor};padding:1px 4px;border-radius:4px;background:#F1EFEA;margin-left:3px;font-variant-numeric:tabular-nums;" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
             }
             html += `<tr>
                 <td class="rec-matrix-event">${g.name}${timeBadge}</td>
@@ -259,10 +259,6 @@ async function selectCallroomEvent(eventId) {
 
     // Update page title and header when switching events
     document.title = `PACE RISE — 소집실: ${evt.name} ${roundLabel} ${gL}`;
-    const pageTitleH2 = document.querySelector('.page-title-bar h2');
-    if (pageTitleH2) {
-        pageTitleH2.innerHTML = `소집실 <span class="page-sub">${evt.name} ${roundLabel} ${gL}</span>`;
-    }
     const heats = await API.getHeats(eventId);
 
     let heatTabsHtml = '';
@@ -326,43 +322,47 @@ async function selectCallroomEvent(eventId) {
     // Store joint group for use in loadCallroomHeatData
     window._crJointGroup = _crJointGroup;
 
+    // ── 화면 짜임(docs/DESIGN_SYSTEM.md §4 자리 규칙): 종목 머리(이름 | 종목 도구) → 입력 줄 → 조 탭 → 요약 · 명단 → 끝 줄(주 동작) ──
+    const gCode = evt.gender === 'F' ? 'F' : evt.gender === 'X' ? 'X' : 'M';
+    const gShort = { M: '남', F: '여', X: '혼' }[gCode];
     detail.innerHTML = `
-        <div class="cr-detail-header">
-            <h3>${evt.name} <span class="page-sub">${roundLabel} ${gL} 명단</span></h3>
-            <span class="context-badge">${gL}</span>
+        <div class="ev-head">
+            <div class="ev-head-title">
+                <span class="ev-gender" data-g="${gCode}" title="${gL}">${gShort}</span>
+                <h3>${evt.name}</h3><span class="ev-round">${roundLabel}</span>
+            </div>
+            ${heats.length === 0 ? '' : `<div class="ev-tools">
+                <button class="btn btn-sm btn-outline" onclick="showAddAthleteModal()" title="이 조에 새 선수를 추가합니다">${uiIcon('plus', 12)}<span>선수 추가</span></button>
+                <button class="btn btn-sm btn-outline" onclick="showAllHeatsModal()" title="모든 조의 선수 현황을 한 화면에서 확인합니다">${uiIcon('users', 12)}<span>전체 현황 보기</span></button>
+                <span class="ev-tools-sep" aria-hidden="true"></span>
+                <button class="btn btn-sm btn-outline" onclick="printCallroom('current')" title="현재 조를 인쇄합니다">${uiIcon('print', 12)}<span>현재 조 출력</span></button>
+                <button class="btn btn-sm btn-outline" onclick="printCallroom('all')" title="전체 조를 인쇄합니다">${uiIcon('print', 12)}<span>전체 출력</span></button>
+                <button class="btn btn-sm btn-outline" onclick="exportCallroomExcel()" title="현재 종목 전체 조를 엑셀로 다운로드합니다">${uiIcon('sheet', 12)}<span>엑셀 다운로드</span></button>
+            </div>`}
         </div>
         ${jointInfoHtml}
         ${combinedInfoHtml}
-        <!-- Event-level memo (인쇄 시 제목 하단에 큰 글씨로 표시) -->
-        <div style="margin:8px 0 12px;padding:10px 14px;background:linear-gradient(135deg,#F1EFEA,#D6D3CB);border-radius:8px;border-left:4px solid #6b6b6b;">
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-                <span style="font-size:12px;font-weight:700;color:#B8432A;">MEMO</span>
-                <label style="font-size:15px;font-weight:700;color:#5F5C56;">소집 메모</label>
-                <span style="font-size:12px;color:#6B6862;">(인쇄 시 종목 제목 하단에 큰 글씨로 출력됩니다)</span>
-                <span id="event-memo-status" style="font-size:12px;color:#6B6862;margin-left:auto;"></span>
-            </div>
-            <input type="text" id="callroom-event-memo" placeholder="예: 1차 콜, 제3코스 사용, 우천 시 실내 이동" 
-                style="width:100%;font-size:22px;padding:10px 14px;border:2px solid #6b6b6b;border-radius:6px;font-weight:700;color:#5F5C56;background:#fff;letter-spacing:0.5px;"
-                onchange="saveCallroomEventMemo(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
-        </div>
-        <!-- Sticky barcode input -->
-        <div class="barcode-section" style="position:sticky;top:0;z-index:10;background:var(--white);padding:8px 0;border-bottom:1px solid var(--border);">
-            <div class="barcode-input-area">
+        <!-- 입력 줄: 바코드/배번 조회 | 소집 메모(인쇄할 때 종목 제목 아래에 큰 글씨로 찍힌다) -->
+        <div class="ev-bar cr-inputs barcode-section">
+            <div class="cr-scan barcode-input-area">
                 <input type="text" id="barcode-input" placeholder="바코드 스캔 또는 배번 입력" autocomplete="off">
-                <button class="btn btn-primary" id="barcode-scan-btn" title="입력한 바코드/배번으로 선수를 조회하여 출석 처리합니다">조회</button>
+                <button class="btn btn-outline" id="barcode-scan-btn" title="입력한 바코드/배번으로 선수를 조회하여 출석 처리합니다">조회</button>
+            </div>
+            <div class="cr-memo">
+                <label class="ev-bar-label" for="callroom-event-memo" title="인쇄 시 종목 제목 하단에 큰 글씨로 출력됩니다">소집 메모</label>
+                <input type="text" id="callroom-event-memo" placeholder="예: 1차 콜, 제3코스 사용, 우천 시 실내 이동"
+                    onchange="saveCallroomEventMemo(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
+                <span id="event-memo-status" class="ev-bar-hint"></span>
             </div>
             <div id="barcode-banner" class="barcode-banner" style="display:none;"></div>
         </div>
         ${heats.length === 0 ? '<div class="empty-state">조 편성이 없습니다.</div>' : `
             ${heatTabsHtml}
             <div id="callroom-heat-content"></div>
-            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-primary" onclick="completeCallroom()" title="현재 종목의 소집을 완료하고 경기 진행 상태로 전환합니다">소집 완료</button>
-                <button class="btn btn-outline" onclick="showAllHeatsModal()" title="모든 조의 선수 현황을 한 화면에서 확인합니다">전체 현황 보기</button>
-                <button class="btn btn-outline" onclick="showAddAthleteModal()" title="이 조에 새 선수를 추가합니다">선수 추가</button>
-                <button class="btn btn-outline" onclick="printCallroom('current')" title="현재 조를 인쇄합니다">현재 조 출력</button>
-                <button class="btn btn-outline" onclick="printCallroom('all')" title="전체 조를 인쇄합니다">전체 출력</button>
-                <button class="btn btn-outline" onclick="exportCallroomExcel()" title="현재 종목 전체 조를 엑셀로 다운로드합니다">엑셀 다운로드</button>
+            <div class="ev-actions">
+                <div class="ev-actions-right">
+                    <button class="btn btn-primary" onclick="completeCallroom()" title="현재 종목의 소집을 완료하고 경기 진행 상태로 전환합니다">${uiIcon('check', 14)}<span>소집 완료</span></button>
+                </div>
             </div>
         `}`;
 
@@ -417,17 +417,19 @@ async function loadCallroomHeatData() {
     const isRelay = crSelectedEvent && crSelectedEvent.category === 'relay';
 
     // Build stats section
-    const statsHtml = `
-        <div class="callroom-stats">
-            <div class="stat-card" style="border-top-color:var(--text)"><div class="stat-number">${total}</div><div class="stat-label">전체${isRelay ? '(팀)' : ''}</div></div>
-            <div class="stat-card" style="border-top-color:var(--green)"><div class="stat-number" style="color:var(--green)">${cIn}</div><div class="stat-label">출석</div></div>
-            <div class="stat-card" style="border-top-color:var(--danger)"><div class="stat-number" style="color:var(--danger)">${nS}</div><div class="stat-label">결석</div></div>
-            <div class="stat-card" style="border-top-color:var(--warning)"><div class="stat-number" style="color:var(--warning)">${pend}</div><div class="stat-label">미확인</div></div>
-        </div>
-        <div class="cr-progress-bar">
-            <div class="cr-progress-fill" style="width:${pctDone}%"></div>
-        </div>
-        <div class="cr-progress-label">${pctDone}% 출석완료</div>`;
+    // 요약 한 줄: 전체 · 출석(초록) · 결석(크림슨) · 미확인(주의) + 진행 막대 — 색은 상태의 뜻 그대로
+    const summaryHtml = (t, ci, ns, pe, pct, teamLabel) => `
+        <div class="cr-summary callroom-stats">
+            <span class="cr-stat"><b class="stat-number">${t}</b><span>전체${teamLabel ? '(팀)' : ''}</span></span>
+            <span class="cr-stat is-in"><b class="stat-number">${ci}</b><span>출석</span></span>
+            <span class="cr-stat is-out"><b class="stat-number">${ns}</b><span>결석</span></span>
+            <span class="cr-stat is-wait"><b class="stat-number">${pe}</b><span>미확인</span></span>
+            <div class="cr-progress">
+                <div class="cr-progress-bar"><div class="cr-progress-fill" style="width:${pct}%"></div></div>
+                <div class="cr-progress-label">${pct}% 출석완료</div>
+            </div>
+        </div>`;
+    const statsHtml = summaryHtml(total, cIn, nS, pend, pctDone, isRelay);
 
     // Relay events: group by team, fetch actual relay members from API
     if (isRelay) {
@@ -446,8 +448,8 @@ async function loadCallroomHeatData() {
         );
         const allTeamMembers = await Promise.all(memberPromises);
 
-        let relayHtml = `<table class="data-table">
-            <thead><tr><th style="width:60px;">LANE</th><th style="text-align:left;">팀명</th><th style="width:60px;">인원</th><th style="width:80px;">상태</th><th style="width:200px;">ACTION</th></tr></thead>
+        let relayHtml = `<table class="data-table cr-table">
+            <thead><tr><th class="col-bib" style="width:60px;">LANE</th><th class="col-name" style="text-align:left;">팀명</th><th class="col-team" style="width:60px;">인원</th><th class="col-status" style="width:80px;">상태</th><th class="col-actions" style="width:230px;">처리</th></tr></thead>
             <tbody>`;
 
         teamEntries.forEach((team, idx) => {
@@ -458,23 +460,23 @@ async function loadCallroomHeatData() {
             const escapedTeam = team.teamName.replace(/'/g, "\\'");
 
             relayHtml += `<tr data-entry-id="${teamEntryId}" class="${teamStatus === 'checked_in' ? 'row-checked-in' : teamStatus === 'no_show' ? 'row-no-show' : ''}" style="cursor:pointer;" onclick="toggleRelayTeamRow('relay-team-${teamIdx}')">
-                <td><strong>${team.lane}</strong></td>
-                <td style="text-align:left;font-weight:600;">${team.teamName} <span style="color:var(--primary);">${uiChevron('down', 12)}</span></td>
-                <td>${members.length}명</td>
-                <td><span class="status-badge status-${teamStatus}">${fmtSt(teamStatus)}</span></td>
-                <td style="white-space:nowrap;" onclick="event.stopPropagation();">
+                <td class="col-bib"><strong>${team.lane}</strong></td>
+                <td class="col-name" style="text-align:left;font-weight:600;">${team.teamName} <span style="color:var(--text-muted);">${uiChevron('down', 12)}</span></td>
+                <td class="col-team">${members.length}명</td>
+                <td class="col-status"><span class="status-badge status-${teamStatus}">${fmtSt(teamStatus)}</span></td>
+                <td class="col-actions" onclick="event.stopPropagation();"><span class="cr-row-actions">
                     ${teamStatus !== 'checked_in'
-                        ? `<button class="btn btn-sm btn-primary" onclick="setTeamEntryStatus([${teamEntryId}],'checked_in')" title="팀 전체 출석 처리">전체출석</button>`
-                        : `<button class="btn btn-sm btn-outline" onclick="setTeamEntryStatus([${teamEntryId}],'registered')" title="팀 전체 출석 취소">취소</button>`}
+                        ? `<button class="btn btn-sm btn-ok" onclick="setTeamEntryStatus([${teamEntryId}],'checked_in')" title="팀 전체 출석 처리">전체출석</button>`
+                        : `<button class="btn btn-sm btn-ghost" onclick="setTeamEntryStatus([${teamEntryId}],'registered')" title="팀 전체 출석 취소">취소</button>`}
                     ${teamStatus !== 'no_show'
-                        ? `<button class="btn btn-sm btn-ghost" onclick="setTeamEntryStatus([${teamEntryId}],'no_show')" title="팀 전체 결석 처리">결석</button>`
-                        : `<button class="btn btn-sm btn-outline" onclick="setTeamEntryStatus([${teamEntryId}],'registered')" title="결석 취소">취소</button>`}
+                        ? `<button class="btn btn-sm btn-ghost is-danger" onclick="setTeamEntryStatus([${teamEntryId}],'no_show')" title="팀 전체 결석 처리">결석</button>`
+                        : `<button class="btn btn-sm btn-ghost" onclick="setTeamEntryStatus([${teamEntryId}],'registered')" title="결석 취소">취소</button>`}
                     <button class="btn btn-sm btn-outline" onclick="showRelayMembers('${escapedTeam}')" title="출전선수 상세보기">명단</button>
-                </td>
+                </span></td>
             </tr>
             <tr id="relay-team-${teamIdx}" class="relay-member-row" style="display:none;">
                 <td colspan="5" style="padding:0;">
-                    <div style="background:var(--bg);padding:8px 16px;border-left:3px solid var(--primary);">
+                    <div style="background:var(--bg);padding:8px 16px;">
                         <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">출전 선수 명단 (${members.length}명)</div>
                         ${members.length === 0
                             ? '<p style="color:var(--text-muted);font-size:12px;padding:8px 0;">등록된 선수가 없습니다. 엑셀 재업로드 시 자동 등록됩니다.</p>'
@@ -555,43 +557,28 @@ async function loadCallroomHeatData() {
             const ns = allDisplayEntries.filter(e => e.status === 'no_show').length;
             const pe = allDisplayEntries.filter(e => e.status === 'registered').length;
             const pct = t > 0 ? Math.round((ci / t) * 100) : 0;
-            finalStatsHtml = `
-                <div class="callroom-stats">
-                    <div class="stat-card" style="border-top-color:var(--text)"><div class="stat-number">${t}</div><div class="stat-label">전체</div></div>
-                    <div class="stat-card" style="border-top-color:var(--green)"><div class="stat-number" style="color:var(--green)">${ci}</div><div class="stat-label">출석</div></div>
-                    <div class="stat-card" style="border-top-color:var(--danger)"><div class="stat-number" style="color:var(--danger)">${ns}</div><div class="stat-label">결석</div></div>
-                    <div class="stat-card" style="border-top-color:var(--warning)"><div class="stat-number" style="color:var(--warning)">${pe}</div><div class="stat-label">미확인</div></div>
-                </div>
-                <div class="cr-progress-bar"><div class="cr-progress-fill" style="width:${pct}%"></div></div>
-                <div class="cr-progress-label">${pct}% 출석완료</div>`;
+            finalStatsHtml = summaryHtml(t, ci, ns, pe, pct, false);
         }
         heatContent.innerHTML = finalStatsHtml + `
-        <table class="data-table">
-            <thead><tr>${hasJoint ? '<th>대회</th>' : ''}<th>BIB</th><th>바코드</th><th>스몰넘버</th><th style="text-align:left;">선수명</th><th style="text-align:left;">소속</th>${hasSubGroup ? '<th>그룹</th>' : ''}<th>상태</th><th>ACTION</th></tr></thead>
+        <table class="data-table cr-table">
+            <thead><tr>${hasJoint ? '<th class="col-fed">대회</th>' : ''}<th class="col-bib">BIB</th><th class="col-barcode">바코드</th><th class="col-no">스몰넘버</th><th class="col-name" style="text-align:left;">선수명</th><th class="col-team" style="text-align:left;">소속</th>${hasSubGroup ? '<th class="col-group">그룹</th>' : ''}<th class="col-status">상태</th><th class="col-actions">처리</th></tr></thead>
             <tbody>
                 ${allDisplayEntries.map(e => {
                     const groupLabel = hasSubGroup ? (e.sub_group || '—') : '';
-                    const groupTd = hasSubGroup ? `<td><span style="font-size:12px;font-weight:700;color:${groupLabel==='A'?'#6b6b6b':groupLabel==='B'?'#8E2A6B':'var(--text-muted)'}">${groupLabel}</span></td>` : '';
+                    const groupTd = hasSubGroup ? `<td class="col-group"><span style="font-size:12px;font-weight:700;color:${groupLabel==='A'?'#6b6b6b':groupLabel==='B'?'#8E2A6B':'var(--text-muted)'}">${groupLabel}</span></td>` : '';
                     let smallNum = e.lane_number || '';
-                    const fedBadge = hasJoint ? `<td><span style="background:${fedColors[e._federation] || '#888'};color:#fff;padding:0 4px;border-radius:3px;font-size:12px;font-weight:600;">${e._federation}</span></td>` : '';
+                    const fedBadge = hasJoint ? `<td class="col-fed"><span style="background:${fedColors[e._federation] || '#888'};color:#fff;padding:0 4px;border-radius:3px;font-size:12px;font-weight:600;">${e._federation}</span></td>` : '';
                     const jointRowStyle = e._isJoint ? 'background:#FEF6DC;' : '';
                     return `<tr data-entry-id="${e.event_entry_id}" class="${e.status === 'checked_in' ? 'row-checked-in' : e.status === 'no_show' ? 'row-no-show' : ''}" style="${jointRowStyle}">
                     ${fedBadge}
-                    <td><strong>${bib(e.bib_number)}</strong></td>
-                    <td style="font-size:12px;color:var(--text-muted);">${e.barcode || ''}</td>
-                    <td>${smallNum}</td>
-                    <td style="text-align:left;">${e.name}</td>
-                    <td style="font-size:12px;text-align:left;">${e.team || ''}</td>
+                    <td class="col-bib"><strong>${bib(e.bib_number)}</strong></td>
+                    <td class="col-barcode" style="font-size:12px;color:var(--text-muted);">${e.barcode || ''}</td>
+                    <td class="col-no">${smallNum}</td>
+                    <td class="col-name" style="text-align:left;">${e.name}</td>
+                    <td class="col-team" style="font-size:12px;text-align:left;">${e.team || ''}</td>
                     ${groupTd}
-                    <td><span class="status-badge status-${e.status}">${fmtSt(e.status)}</span></td>
-                    <td style="white-space:nowrap;">
-                        ${e.status === 'checked_in'
-                            ? `<button class="btn btn-sm btn-outline" onclick="setEntryStatus(${e.event_entry_id},'registered')" title="출석을 취소하고 미확인 상태로 되돌립니다">취소</button>`
-                            : `<button class="btn btn-sm btn-primary" onclick="setEntryStatus(${e.event_entry_id},'checked_in')" title="선수를 출석 처리합니다">출석</button>`}
-                        ${e.status !== 'no_show'
-                            ? `<button class="btn btn-sm btn-ghost" onclick="setEntryStatus(${e.event_entry_id},'no_show')" title="선수를 결석 처리합니다">결석</button>`
-                            : `<button class="btn btn-sm btn-outline" onclick="setEntryStatus(${e.event_entry_id},'registered')" title="결석을 취소하고 미확인 상태로 되돌립니다">취소</button>`}
-                    </td>
+                    <td class="col-status"><span class="status-badge status-${e.status}">${fmtSt(e.status)}</span></td>
+                    <td class="col-actions"><span class="cr-row-actions">${_crRowActionsHtml(e.event_entry_id, e.status)}</span></td>
                 </tr>`;
                 }).join('')}
             </tbody>
@@ -610,7 +597,7 @@ function _updateCallroomStats() {
     const pend = entries.filter(e => e.status === 'registered').length;
     const pctDone = total > 0 ? Math.round((cIn / total) * 100) : 0;
 
-    const stats = document.querySelectorAll('.callroom-stats .stat-card .stat-number');
+    const stats = document.querySelectorAll('.callroom-stats .stat-number');
     if (stats.length >= 4) {
         stats[0].textContent = total;
         stats[1].textContent = cIn;
@@ -693,6 +680,17 @@ async function setEntryStatus(id, st) {
     renderAuditLog();
 }
 
+// 줄 동작 — 출석(초록 아웃라인) · 결석(크림슨 글자) · 취소(글자). 채움 버튼은 화면의 주 동작(끝 줄의 '소집 완료') 하나뿐이다.
+//   명단을 처음 그릴 때와 한 줄만 고칠 때 같은 모양이 나오게 한 곳에서 만든다 (docs/DESIGN_SYSTEM.md §4 · §5)
+function _crRowActionsHtml(entryId, status) {
+    const inBtn = `<button class="btn btn-sm btn-ok" onclick="setEntryStatus(${entryId},'checked_in')" title="선수를 출석 처리합니다">출석</button>`;
+    const outBtn = `<button class="btn btn-sm btn-ghost is-danger" onclick="setEntryStatus(${entryId},'no_show')" title="선수를 결석 처리합니다">결석</button>`;
+    const undo = title => `<button class="btn btn-sm btn-ghost" onclick="setEntryStatus(${entryId},'registered')" title="${title}">취소</button>`;
+    if (status === 'checked_in') return undo('출석을 취소하고 미확인 상태로 되돌립니다') + outBtn;
+    if (status === 'no_show') return inBtn + undo('결석을 취소하고 미확인 상태로 되돌립니다');
+    return inBtn + outBtn;
+}
+
 // Shared DOM-patch helper: updates a single row + stats without rebuilding the table
 function _patchEntryRow(entryId, newStatus) {
     // Update local cache
@@ -714,18 +712,9 @@ function _patchEntryRow(entryId, newStatus) {
 
     // 3) Action buttons (non-relay only — relay rows don't have individual action buttons here)
     const isRelay = crSelectedEvent && crSelectedEvent.category === 'relay';
-    const actionTd = row.querySelector('td:last-child');
+    const actionTd = row.querySelector('td.col-actions') || row.querySelector('td:last-child');
     if (actionTd && !isRelay) {
-        if (newStatus === 'checked_in') {
-            actionTd.innerHTML = `<button class="btn btn-sm btn-outline" onclick="setEntryStatus(${entryId},'registered')" title="출석을 취소하고 미확인 상태로 되돌립니다">취소</button>`
-                + `<button class="btn btn-sm btn-ghost" onclick="setEntryStatus(${entryId},'no_show')" title="선수를 결석 처리합니다">결석</button>`;
-        } else if (newStatus === 'no_show') {
-            actionTd.innerHTML = `<button class="btn btn-sm btn-primary" onclick="setEntryStatus(${entryId},'checked_in')" title="선수를 출석 처리합니다">출석</button>`
-                + `<button class="btn btn-sm btn-outline" onclick="setEntryStatus(${entryId},'registered')" title="결석을 취소하고 미확인 상태로 되돌립니다">취소</button>`;
-        } else {
-            actionTd.innerHTML = `<button class="btn btn-sm btn-primary" onclick="setEntryStatus(${entryId},'checked_in')" title="선수를 출석 처리합니다">출석</button>`
-                + `<button class="btn btn-sm btn-ghost" onclick="setEntryStatus(${entryId},'no_show')" title="선수를 결석 처리합니다">결석</button>`;
-        }
+        actionTd.innerHTML = `<span class="cr-row-actions">${_crRowActionsHtml(entryId, newStatus)}</span>`;
     }
 
     // 4) Update stats

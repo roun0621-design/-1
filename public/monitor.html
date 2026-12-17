@@ -24,26 +24,22 @@
         }
         .mon-comp-bar button {
             flex: 0 0 auto; min-width: 120px; padding: 10px 18px; border-radius: 10px;
-            border: 2px solid #E4E1DA; background: #fff;
+            border: 1px solid #D6D3CB; background: #fff;
             font-size: 13px; font-weight: 600; cursor: pointer; color: #5F5C56;
             transition: all .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .mon-comp-bar button:active { transform: scale(0.97); }
-        .mon-comp-bar button.active {
-            background: #C24A2E; color: #fff;
-            border-color: #B8432A; font-weight: 700;
-            box-shadow: 0 3px 12px rgba(194,74,46,0.3);
-        }
+        .mon-comp-bar button.active { background: #fff; color: #0E0E10; border-color: #0E0E10; box-shadow: inset 0 0 0 1px #0E0E10; font-weight: 700; }   /* 선택 = 진한 테두리 — 색은 상태(점)에만 쓴다 (틀 2) */
         .mon-comp-bar .comp-dot {
             display: inline-block; width: 8px; height: 8px; border-radius: 50%;
             margin-right: 6px; vertical-align: middle;
         }
         .mon-comp-bar .comp-dot.s-active { background: #C24A2E; }
-        .mon-comp-bar button.active .comp-dot.s-active { background: #fff; }
+        .mon-comp-bar button.active .comp-dot.s-active { background: #C24A2E; }
         .mon-comp-bar .comp-dot.s-upcoming { background: #FB8C00; }
-        .mon-comp-bar button.active .comp-dot.s-upcoming { background: #fff; }
+        .mon-comp-bar button.active .comp-dot.s-upcoming { background: #FB8C00; }
         .mon-comp-bar .comp-dot.s-completed { background: #9ca3af; }
-        .mon-comp-bar button.active .comp-dot.s-completed { background: #fff; }
+        .mon-comp-bar button.active .comp-dot.s-completed { background: #9ca3af; }
 
         /* Gender tabs */
         .mon-gender-tabs {
@@ -55,7 +51,7 @@
             font-weight: 600; cursor: pointer; color: #6B6862;
             border-bottom: 3px solid transparent; transition: all .15s;
         }
-        .mon-gender-tabs button.active { color: #B8432A; border-bottom-color: #B8432A; }
+        .mon-gender-tabs button.active { color: #0E0E10; font-weight: 700; border-bottom-color: #C24A2E; }
 
         /* Filter tabs */
         .mon-filter-tabs {
@@ -68,7 +64,7 @@
             border: 1px solid #E4E1DA; background: #fff;
             font-size: 12px; cursor: pointer; color: #0E0E10; font-weight: 500;
         }
-        .mon-filter-tabs button.active { background: #C24A2E; color: #fff; border-color: #B8432A; }
+        .mon-filter-tabs button.active { background: #0E0E10; color: #fff; border-color: #0E0E10; }
 
         /* Summary bar */
         .mon-summary-bar {
@@ -101,10 +97,8 @@
             background: #fff; border-radius: 10px; margin-bottom: 8px;
             border: 1px solid #E4E1DA; overflow: hidden; transition: opacity .3s;
         }
-        .mon-event-card.st-callroom-done { border-left: 3px solid #C24A2E; }
-        .mon-event-card.st-progress { border-left: 3px solid #6b6b6b; }
-        .mon-event-card.st-waiting { border-left: 3px solid #E4E1DA; opacity: 0.7; }
-        .mon-event-card.st-race-done { border-left: 3px solid #6B7280; opacity: 0.5; }
+        .mon-event-card.st-waiting { opacity: 0.75; }
+        .mon-event-card.st-race-done { opacity: 0.55; }
 
         .mon-event-header {
             padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
@@ -115,7 +109,7 @@
         .mon-event-round { font-size: 12px; color: #6B6862; margin-left: 6px; }
         .mon-event-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .mon-event-count { font-size: 13px; font-weight: 700; }
-        .mon-event-count .done { color: #B8432A; }
+        .mon-event-count .done { color: #0E0E10; }
         .mon-event-count .sep { color: #6B6862; font-weight: 400; }
         .mon-event-count .total { color: #6B6862; }
 
@@ -124,17 +118,17 @@
             font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
             white-space: nowrap;
         }
-        .mon-badge-callroom-done { background: #F6E4DF; color: #A63E26; }
-        .mon-badge-progress { background: #E4E1DA; color: #5F5C56; }
+        .mon-badge-callroom-done { background: #E3F1E8; color: #17723F; }
+        .mon-badge-progress { background: #F6E4DF; color: #A63E26; }
         .mon-badge-waiting { background: #F1EFEA; color: #5F5C56; }
         .mon-badge-race-done { background: #E4E1DA; color: #4A4743; }
 
         /* Progress bar */
         .mon-progress { height: 4px; background: #E4E1DA; border-radius: 2px; margin: 0 14px 8px; }
         .mon-progress-fill { height: 100%; border-radius: 2px; transition: width .3s; }
-        .mon-progress-fill.pg-green { background: #C24A2E; }
-        .mon-progress-fill.pg-blue { background: #6b6b6b; }
-        .mon-progress-fill.pg-gray { background: #6B7280; }
+        .mon-progress-fill.pg-green { background: #17723F; }
+        .mon-progress-fill.pg-blue { background: #C24A2E; }
+        .mon-progress-fill.pg-gray { background: #C4C0B7; }
 
         /* Detail (expandable) */
         .mon-event-detail { display: none; border-top: 1px solid #E4E1DA; }
@@ -359,7 +353,7 @@
         document.getElementById('summary-bar').innerHTML = `
             <div class="mon-summary-item"><span class="num">${totalEvents}</span><span class="lbl">종목</span></div>
             <div class="mon-summary-item"><span class="num">${totalAthletes}</span><span class="lbl">선수</span></div>
-            <div class="mon-summary-item"><span class="num" style="color:#B8432A">${totalCIn}</span><span class="lbl">출석</span></div>
+            <div class="mon-summary-item"><span class="num" style="color:#17723F">${totalCIn}</span><span class="lbl">출석</span></div>
             <div class="mon-summary-item"><span class="num" style="color:#B4232C">${totalNS}</span><span class="lbl">결석</span></div>
         `;
 

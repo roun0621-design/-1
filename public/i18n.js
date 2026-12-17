@@ -14,7 +14,7 @@
     'use strict';
 
     var STORAGE_KEY = 'pace_lang';
-    var DICT_VERSION = (window.PACE_I18N_VERSION || '23');   // 2026-12-17: 디자인 정리 — 기호를 뺀 버튼·제목 문구
+    var DICT_VERSION = (window.PACE_I18N_VERSION || '24');   // 2026-12-18: 틀 2 — 대회 설정 구획 이름 · 소집실/기록입력 자리 정리
     var LANGS = [
         { code: 'ko', label: '한국어', short: 'KO' },
         { code: 'en', label: 'English', short: 'EN' },

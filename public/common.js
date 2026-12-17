@@ -1206,6 +1206,8 @@ function _currentPageName() { const m = location.pathname.match(/\/([a-z0-9_-]+)
 async function renderCompSelector(currentPage) {
     const container = document.getElementById('comp-selector');
     if (!container) return;
+    // 대회 줄(comp-info-bar)에 '대회 바꾸기' 선택칸이 이미 있다 — 같은 선택칸을 왼쪽 패널에 한 번 더 두지 않는다 (틀 2, 2026-12-18: 대회는 대회 줄에서만 바꾼다)
+    if (document.getElementById('comp-info-bar')) { container.style.display = 'none'; return; }
     try {
         const currentId = getCompetitionId();
         const comps = await _relevantCompetitions();
@@ -2767,11 +2769,10 @@ document.addEventListener('DOMContentLoaded', function() {
             ctrl.innerHTML = '<button onclick="prFontDown()" title="\uae00\uc528 \ucd95\uc18c">A\u2212</button>'
                 + '<span class="font-size-label">100%</span>'
                 + '<button onclick="prFontUp()" title="\uae00\uc528 \ud655\ub300">A+</button>';
-            pageTitleBar.style.display = 'flex';
-            pageTitleBar.style.alignItems = 'center';
-            pageTitleBar.style.justifyContent = 'space-between';
-            pageTitleBar.style.flexWrap = 'wrap';
-            pageTitleBar.appendChild(ctrl);
+            // 페이지 도구(.page-tools) 맨 끝 — 페이지 줄의 오른쪽은 늘 '도구들 · 글자 크기' 순서 (틀 2, §4 자리 규칙)
+            let tools = pageTitleBar.querySelector('.page-tools');
+            if (!tools) { tools = document.createElement('div'); tools.className = 'page-tools'; pageTitleBar.appendChild(tools); }
+            tools.appendChild(ctrl);
             // Initialize font size on the main content area
             const targetSel = isCallroom ? '.callroom-dashboard' : '.record-dashboard';
             prInitFontSize(targetSel);

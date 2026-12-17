@@ -1414,7 +1414,7 @@ function renderCategoryTable(groups, label, isLive) {
         // 부별 설정('10,000m (남) [대학부]')이 있으면 그것, 없으면 공통('10,000m (남)') (2026-11-20)
         const pacingCfg = (g.division && _pacingMap[g.name + ' (' + _gLabel + ') [' + g.division + ']']) || _pacingMap[g.name + ' (' + _gLabel + ')'] || _pacingMap[g.name];
         const _pacingKey = pacingCfg ? pacingCfg.event_name : g.name;
-        const wlCell = pacingCfg ? `<span class="round-btn" style="background:#f0f9ff;color:#5F5C56;border:1px solid #D6D3CB;cursor:pointer;font-size:12px;padding:3px 6px;white-space:nowrap;" onclick="openPacingPopup('${_pacingKey.replace(/'/g, "\\'")}')">Target</span>` : '';
+        const wlCell = pacingCfg ? `<span class="round-btn" style="background:#f0f9ff;color:#5F5C56;border:1px solid #D6D3CB;cursor:pointer;font-size:var(--fs-chip-lg);padding:3px 6px;white-space:nowrap;" onclick="openPacingPopup('${_pacingKey.replace(/'/g, "\\'")}')">Target</span>` : '';
 
         // Display mode: video button (종목당 1개, 결승 > 준결승 > 예선 우선순위)
         let videoCell = '';
@@ -1422,7 +1422,7 @@ function renderCategoryTable(groups, label, isLive) {
             const vidEvt = [fin, semi, prelim].find(r => r && r.video_url && String(r.video_url).trim());
             if (vidEvt) {
                 const _vName = (g.name || '').replace(/'/g, "\\'");
-                videoCell = `<span class="round-btn" style="background:#fff;color:#4A4743;border:1px solid #D6D3CB;cursor:pointer;font-size:12px;padding:3px 6px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" onclick="openEventVideoModal(${vidEvt.id},'${_vName}')">${uiIcon('play', 12)}<span>영상</span></span>`;
+                videoCell = `<span class="round-btn" style="background:#fff;color:#4A4743;border:1px solid #D6D3CB;cursor:pointer;font-size:var(--fs-chip);padding:3px 6px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;" onclick="openEventVideoModal(${vidEvt.id},'${_vName}')">${uiIcon('play', 12)}<span>영상</span></span>`;
             } else {
                 videoCell = ''; // 없으면 빈 칸(모바일 숨김) — '—' 제거
             }
@@ -1436,7 +1436,7 @@ function renderCategoryTable(groups, label, isLive) {
             const hasRoster = _displayRoster.some(dr => eventIds.includes(dr.event_id));
             if (hasRoster) {
                 const firstId = eventIds[0];
-                rosterCell = `<span class="round-btn" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:12px;padding:3px 6px;" onclick="openDisplayRoster(${firstId},'${(g.name||'').replace(/'/g,"\\'")}','${g.division||''}')">명단</span>`;
+                rosterCell = `<span class="round-btn" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:var(--fs-chip);padding:3px 6px;" onclick="openDisplayRoster(${firstId},'${(g.name||'').replace(/'/g,"\\'")}','${g.division||''}')">명단</span>`;
             } else {
                 rosterCell = ''; // 없으면 빈 칸(모바일 숨김) — '—' 제거
             }
@@ -1450,15 +1450,16 @@ function renderCategoryTable(groups, label, isLive) {
         const schedEvt = (_pending[0] && _scheduleMap[_pending[0].id]) || (fin && _scheduleMap[fin.id]) || (semi && _scheduleMap[semi.id]) || (prelim && _scheduleMap[prelim.id]) || null;
         let timeBadge = '';
         if (schedEvt && schedEvt.time) {
-            const tColor = schedEvt.is_today ? '#C24A2E' : '#999';
-            const tBg = schedEvt.is_today ? '#F6E4DF' : '#F1EFEA';
+            // 시간 칩은 중립색(오늘 = 진한 글자, 다른 날 = 흐린 글자) — 타탄은 '지금'(진행 중 · LIVE · NEXT)에만 쓴다 (틀 2, 2026-12-18)
+            const tColor = schedEvt.is_today ? '#0E0E10' : '#6B6862';
+            const tBg = '#F1EFEA';
             const crBadge = isCallRoomWindow(schedEvt.callroom_time, schedEvt.scheduled_date) ? ' <span class="ico-callroom">Call Room</span>' : '';
             // 상태·Day·시간 칩은 .card-chips(공통 간격/높이)로 묶어 렌더 — 크기·여백을 통일해 다닥다닥 붙지 않게
             // 날짜 칩: 'Day-2' 대신 '9/24(목)', 오늘이면 '오늘' (날짜를 모르면 일차)
             const dayLabel = schedEvt.is_today ? `<span class="card-chip chip-day" style="color:#B8432A;border-color:#EFC9BF;">오늘</span>`
                 : schedEvt.scheduled_date ? (() => { const dt = new Date(schedEvt.scheduled_date + 'T00:00:00'); return isFinite(dt) ? `<span class="card-chip chip-day">${dt.getMonth() + 1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]})</span>` : ''; })()
                 : schedEvt.day ? `<span class="card-chip chip-day">${schedEvt.day}일차</span>` : '';
-            const tBorder = schedEvt.is_today ? '#EFC9BF' : '#E4E1DA';
+            const tBorder = '#E4E1DA';
             const _doneAll = g.rounds.length > 0 && g.rounds.every(r => r.round_status === 'completed');
             const _timeChip = `<span class="card-chip chip-time num-display" style="color:${tColor};background:${tBg};border-color:${tBorder};" title="${schedEvt.callroom_time ? '소집 ' + schedEvt.callroom_time : ''}">${schedEvt.time}</span>${crBadge}`;
             timeBadge = _doneAll ? (_sortMode === 'time' ? '' : dayLabel) : (_sortMode === 'time' ? _timeChip : dayLabel + _timeChip);
@@ -1490,7 +1491,7 @@ function renderCategoryTable(groups, label, isLive) {
             return { color: '#6a1b9a', bg: '#f3e5f5' };
         }
         const _dc = _divColorOf(g.division);
-        const divBadge = ((_isDisplayMode || _hasDivisions) && g.division && _currentDivision === '전체') ? `<span style="font-size:12px;color:${_dc.color};background:${_dc.bg};padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600;">${g.division}</span>` : '';
+        const divBadge = ((_isDisplayMode || _hasDivisions) && g.division && _currentDivision === '전체') ? `<span class="div-chip" style="font-size:var(--fs-chip-lg);color:${_dc.color};background:${_dc.bg};padding:1px 5px;border-radius:6px;margin-left:4px;font-weight:600;">${g.division}</span>` : '';
 
         // ── 카드 상태 배지 (예정 / ● 진행 중(라운드) / 종료) — 모든 카드에 1개 ──
         // 소집 완료 목록(callroomCompletedIds)은 경기 완료 후에도 남으므로, 완료된 라운드는 LIVE 판정에서 제외
@@ -1569,15 +1570,15 @@ function renderViewerBtn(evt) {
     if (evt.round_status === 'completed') {
         // 완료 라운드 — 클릭 시 결과 화면으로 이동하므로 라벨도 "결과"로 표기 (일관성)
         // round-btn-result 클래스가 부모 tr[data-row-gender] 에 따라 성별색(네이비/버건디/골드)으로 override됨
-        return `<span class="round-btn round-btn-result" onclick="openResult(${evt.id})" title="결과 확인 (기록 입력됨)" style="background:${rc.color};color:#fff;border:1px solid ${rc.color};cursor:pointer;font-size:12px;padding:3px 7px;font-weight:700;">결과</span>`;
+        return `<span class="round-btn round-btn-result" onclick="openResult(${evt.id})" title="결과 확인 (기록 입력됨)" style="background:${rc.color};color:#fff;border:1px solid ${rc.color};cursor:pointer;font-size:var(--fs-chip);padding:3px 7px;font-weight:700;">결과</span>`;
     }
 
     // 소집 완료 또는 in_progress → LIVE (경기 진행 중)
     if (evt.round_status === 'in_progress' || isCallroomDone) {
         const compQ = getCompetitionId() ? `&comp=${getCompetitionId()}` : '';
-        let btns = `<span class="round-btn btn-live" onclick="openLiveResult(${evt.id})" title="실시간 기록 보기" style="cursor:pointer;background:#F6E4DF;color:#A63E26;border:1px solid #EFC9BF;font-size:12px;padding:3px 6px;font-weight:700;">LIVE</span>`;
+        let btns = `<span class="round-btn btn-live" onclick="openLiveResult(${evt.id})" title="실시간 기록 보기" style="cursor:pointer;background:#F6E4DF;color:#A63E26;border:1px solid #EFC9BF;font-size:var(--fs-chip);padding:3px 6px;font-weight:700;">LIVE</span>`;
         if (isJudge) {
-            btns += ` <a class="round-btn" href="/record.html?event_id=${evt.id}${compQ}" title="기록 입력" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};font-size:12px;padding:3px 6px;text-decoration:none;">기록</a>`;
+            btns += ` <a class="round-btn" href="/record.html?event_id=${evt.id}${compQ}" title="기록 입력" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};font-size:var(--fs-chip);padding:3px 6px;text-decoration:none;">기록</a>`;
         }
         return btns;
     }
@@ -1586,16 +1587,16 @@ function renderViewerBtn(evt) {
     if (hasHeats) {
         const eName = (evt.name || '').replace(/'/g, "\\'");
         // 스타트 리스트 — 레인·조까지 확정된 단계. 엔트리(점선 테두리)와 달리 연한 초록 바탕 + 실선으로 "바뀌었다"가 보이게 (초록 채움 버튼은 쓰지 않는다 — DESIGN_SYSTEM §5)
-        return `<span class="round-btn round-btn-start" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:12px;padding:3px 7px;white-space:nowrap;font-weight:700;" onclick="openRosterModal(${evt.id},'${eName}')" title="스타트 리스트 (조·레인 확정, 기록 미입력)">스타트 리스트</span>`;
+        return `<span class="round-btn round-btn-start" style="background:#E3F1E8;color:#17723F;border:1px solid #B9DCC6;cursor:pointer;font-size:var(--fs-chip);padding:3px 7px;white-space:nowrap;font-weight:700;" onclick="openRosterModal(${evt.id},'${eName}')" title="스타트 리스트 (조·레인 확정, 기록 미입력)">스타트 리스트</span>`;
     }
 
     // 조가 아직 없지만 출전 명단은 있는 종목(국제대회: 조편성 전) → 엔트리
     if (evt.entry_count > 0) {
         const eName = (evt.name || '').replace(/'/g, "\\'");
-        return `<span class="round-btn" style="background:#fff;color:${rc.color};border:1px dashed ${rc.color};cursor:pointer;font-size:12px;padding:3px 6px;white-space:nowrap;font-weight:500;" onclick="openEntriesModal(${evt.id},'${eName}')" title="출전 선수 (조편성 전)">엔트리 ${evt.entry_count}</span>`;
+        return `<span class="round-btn" style="background:#fff;color:${rc.color};border:1px dashed ${rc.color};cursor:pointer;font-size:var(--fs-chip);padding:3px 6px;white-space:nowrap;font-weight:500;" onclick="openEntriesModal(${evt.id},'${eName}')" title="출전 선수 (조편성 전)">엔트리 ${evt.entry_count}</span>`;
     }
     // created — 대기
-    return `<span class="round-btn btn-disabled" style="font-size:12px;padding:3px 6px;border:1px solid #E4E1DA;" title="대기중">대기</span>`;
+    return `<span class="round-btn btn-disabled" style="font-size:var(--fs-chip);padding:3px 6px;border:1px solid #E4E1DA;" title="대기중">대기</span>`;
 }
 
 // ── 엔트리 창 (조편성 전 출전 선수) — 국제대회: 관심 국가(한국) 선수 맨 위, 한글 이름·PB/SB, 나머지는 국가 코드순 ──
@@ -1672,9 +1673,9 @@ function renderDisplayBtn(evt) {
     if (evt.result_url) {
         // 노출용: 외부(연맹) 사이트로 넘어가는 칩 → external-link(↗) 아이콘 표시
         const extIco = PaceIcons.svg('external', { size: 12, cls: 'ext-ico' });
-        return `<a class="round-btn round-btn-ext" href="${evt.result_url}" target="_blank" rel="noopener" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};cursor:pointer;font-size:12px;padding:3px 8px;text-decoration:none;font-weight:700;" title="결과 보기 (외부 링크로 이동)">${roundL || '결과'}${extIco}</a>`;
+        return `<a class="round-btn round-btn-ext" href="${evt.result_url}" target="_blank" rel="noopener" style="background:${rc.bg};color:${rc.color};border:1px solid ${rc.border};cursor:pointer;font-size:var(--fs-chip);padding:3px 8px;text-decoration:none;font-weight:700;" title="결과 보기 (외부 링크로 이동)">${roundL || '결과'}${extIco}</a>`;
     }
-    return `<span class="round-btn btn-disabled" style="font-size:12px;padding:3px 6px;" title="결과 링크 없음">${roundL || '—'}</span>`;
+    return `<span class="round-btn btn-disabled" style="font-size:var(--fs-chip);padding:3px 6px;" title="결과 링크 없음">${roundL || '—'}</span>`;
 }
 
 /**

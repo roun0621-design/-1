@@ -45,14 +45,19 @@
     --accent-light: #E3ECF8;
     /* ── 글자 6단계 (§1) — 12 미만은 쓰지 않는다 ── */
     --fs-caption: 12px; --fs-sub: 13px; --fs-body: 14px; --fs-title: 16px; --fs-screen: 20px; --fs-kpi: 28px;
-    /* ── 모서리: 칩·작은 칸 4 / 버튼·입력 6 / 카드 8 / 창 12 / 알약 999 ── */
-    --radius-sm: 4px;
-    --radius: 6px;
-    --radius-lg: 8px;
-    --radius-xl: 12px;
-    --shadow-sm: 0 1px 2px rgba(14,14,16,0.04);
-    --shadow: 0 1px 4px rgba(14,14,16,0.06);
-    --shadow-md: 0 4px 12px rgba(14,14,16,0.08);
+    /* ── 미세 단계(칩 전용, 2026-12-18 사용자 결정 "12는 너무 커"): 대시보드 종목 줄의 칩·라운드 버튼만. 본문·설명·표 글자에는 쓰지 않는다 ── */
+    --fs-chip: 10px; --fs-chip-lg: 11px;
+    /* ── 모서리(틀 2): 칩·작은 칸 6 / 버튼·입력 8 / 카드 12 / 창 16 / 알약 999 ── */
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    /* ── 높이(틀 2): 면은 그림자로 띄우지 않고 머리카락 선 하나로 구분한다. 떠 있는 것(창·메뉴·끝 줄)만 그림자 ── */
+    --shadow-sm: 0 1px 2px rgba(14,14,16,0.05);
+    --shadow: 0 0 0 1px var(--line);                 /* 카드·표·패널 = 1px 선 (레이아웃을 밀지 않는 테두리) */
+    --shadow-md: 0 6px 20px rgba(14,14,16,0.08);
+    --shadow-lg: 0 24px 56px rgba(14,14,16,0.20);
+    --ring: 0 0 0 3px rgba(194,74,46,0.18);          /* 포커스 */
     --font-brand: 'Audiowide', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     --font-mono: 'D2Coding', 'SF Mono', 'Fira Code', 'Cascadia Code', Monaco, Consolas, monospace;   /* 숫자·시각·배번은 한 글꼴(D2Coding)로 */
     /* ── Motion tokens (UX polish v1) ──────────────────────────────
@@ -552,7 +557,7 @@ html[data-lang="en"] .page-sub, html[data-lang="ja"] .page-sub { display: none; 
 .round-cell { text-align: center; }
 .round-btn {
     display: inline-block; padding: 4px 10px;
-    border-radius: 4px; font-size: 12px; font-weight: 700;
+    border-radius: 6px; font-size: var(--fs-chip-lg); font-weight: 700;
     text-decoration: none; cursor: pointer; border: none;
     transition: all 0.12s; margin: 1px;
     text-align: center; vertical-align: middle; line-height: 1.4;
@@ -1741,7 +1746,7 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
     .matrix-table td { padding: 8px 10px; font-size: 13px; }
     .rec-matrix-event { font-size: 12px !important; }
     .rec-round-btn { font-size: 12px !important; padding: 3px 8px !important; }
-    .round-btn { font-size: 12px; padding: 5px 10px; }
+    .round-btn { font-size: var(--fs-chip-lg); padding: 5px 10px; }
 
     /* Data tables — keep readable */
     .data-table th { font-size: 12px; padding: 8px 8px; }
@@ -1818,7 +1823,7 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
     .gender-tab { padding: 5px 12px; font-size: 12px; }
 
     /* Round buttons — keep readable */
-    .round-btn { font-size: 12px; padding: 4px 8px; }
+    .round-btn { font-size: var(--fs-chip-lg); padding: 4px 8px; }
 
     /* Track */
     .track-time-input { width: 70px; font-size: 12px; }
@@ -2367,7 +2372,7 @@ body.viewer-mode .footer { display: none; }
 /* 종목명 앞 성별 배지 (남/여/혼) */
 .gender-badge {
     display: inline-block;
-    font-size: 12px;
+    font-size: var(--fs-chip-lg);   /* 대시보드 종목 줄의 칩 — 미세 단계 */
     font-weight: 700;
     padding: 1px 5px;
     border-radius: 3px;
@@ -2451,7 +2456,7 @@ body { font-variant-numeric: tabular-nums; }
 /* ── 다국어(EN/JA) 글자 길이 보정 (2026-09-30, i18n) ──
    영어는 한국어보다 길고 일본어는 띄어쓰기가 없어 버튼이 한 글자씩 줄바꿈된다. 버튼·칩·탭은 한 줄로 두고 글자만 조금 줄인다 */
 html[data-lang="en"] .btn, html[data-lang="en"] button, html[data-lang="ja"] .btn, html[data-lang="ja"] button { white-space: nowrap; }
-html[data-lang="en"] .round-btn, html[data-lang="ja"] .round-btn { font-size: 12px; padding: 4px 6px; letter-spacing: -0.01em; }
+html[data-lang="en"] .round-btn, html[data-lang="ja"] .round-btn { font-size: var(--fs-chip); padding: 4px 6px; letter-spacing: -0.01em; }
 html[data-lang="en"] .seg-toggle button, html[data-lang="ja"] .seg-toggle button { padding-left: 6px; padding-right: 6px; font-size: 12px; }
 html[data-lang="en"] .card-chip, html[data-lang="ja"] .card-chip { letter-spacing: -0.01em; }
 /* 기록입력·소집실 왼쪽 종목 목록의 라운드 칩: EN/JA 는 글자가 길어 3열 격자에서 잘린다 → 더 작게, 넘치면 말줄임 대신 두 줄 허용 */
@@ -2506,3 +2511,179 @@ select.comp-switch:hover { border-color: var(--gray-mid); }
 /* 상태 점: 글자 ● ○ 대신 (uiDot) */
 .st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; flex: none; }
 .st-dot-off { background: transparent; border: 1.5px solid var(--gray-mid); box-sizing: border-box; }
+
+/* ============================================================
+   디자인 틀 2 (2026-12-18) — docs/DESIGN_SYSTEM.md §0 · §1(미세 단계) · §3(색은 신호) · §4(자리 규칙) · §5 · §12
+   사용자: "디자인틀도 바꿀 수 있으면 바꾸고 싶어 — 조금 더 고급스럽고 직관적이도록",
+           "설정의 각 항목 배치와 위치, 소집과 결과에 들어 있는 각 기능의 버튼 위치도 일체감 있고 적절한 위치에"
+   세 가지 원칙
+     ① 조용한 면 — 면을 그림자·색 띠·그라데이션으로 띄우지 않는다. 흰 면 + 머리카락 선 하나(--shadow)
+     ② 색은 신호 — 타탄은 '지금'(진행 중 · LIVE · NEXT)과 화면의 주 동작 하나에만. 출석 = 초록, 결석 = 크림슨, 미확인 = 주의
+     ③ 같은 기능은 같은 자리 — 페이지 도구 / 종목 도구 / 보기 전환 / 줄 동작 / 끝 줄(되돌리기 | 다음 단계 · 주 동작)
+   ============================================================ */
+
+/* ── 포커스: 키보드로 옮겨 다닐 때만 보이는 고리(마우스 · 터치에는 안 보인다) ── */
+.btn:focus-visible, .nav-link:focus-visible, .heat-tab:focus-visible, .gender-tab:focus-visible, .round-btn:focus-visible,
+.back-link:focus-visible, .mode-btn:focus-visible, .rec-round-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.btn-outline:active:not(:disabled), .btn-outline:focus:not(:disabled) { background: var(--white); }   /* 누른 뒤에도 회색으로 남아 '선택된 것'처럼 보이던 것 */
+.btn-outline:hover:not(:disabled) { background: var(--gray-light); }
+
+/* ── 머리(헤더) · 메뉴: 선을 가늘게, 로그아웃은 경고색이 아니다 ── */
+.header { border-bottom-color: var(--line); }
+.page-nav { border-top-color: var(--line); }
+.header-nav-btn, .header-refresh-btn { border-width: 1px; border-color: var(--gray); color: var(--text-strong); }
+.header-nav-btn:hover, .header-refresh-btn:hover { border-color: var(--gray-mid); color: var(--text); background: var(--gray-light); }
+.header-login-btn { border-width: 1px; border-color: var(--gray); }
+.header-login-btn:hover { border-color: var(--gray-mid); color: var(--text); background: var(--gray-light); }
+.header-login-btn.logged-in { background: var(--white); border-color: var(--gray); color: var(--text-strong); }
+.nav-link { font-size: 13px; font-weight: 600; letter-spacing: 0; padding: 9px 16px; border-bottom-width: 2px; }
+.nav-link.active { font-weight: 700; }
+
+/* ── 페이지 줄: 뒤로 · 제목 | 페이지 도구(그 화면 전체에 걸친 것 — 채움 버튼은 두지 않는다) ── */
+.page-title-bar { min-height: 36px; }
+.page-title-bar h2 { font-weight: 700; letter-spacing: -0.01em; }
+.back-link { border-color: transparent; padding: 4px 8px 4px 6px; color: var(--text-muted); border-radius: var(--radius); }
+.back-link:hover { background: var(--gray-light); color: var(--text); }
+.page-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.page-tools .btn { gap: 6px; }
+
+/* ── 대회 줄: 회색 띠를 걷고 선 하나로. 왼쪽 = 대회(선택칸) · 기간 · 장소, 오른쪽 = 대회에 딸린 문서(기록지 · 시간표 · 영상 · 공지) ── */
+.comp-info-line { background: transparent !important; border-radius: 0 !important; padding: 0 0 12px !important; margin-bottom: 16px !important; border-bottom: 1px solid var(--line); min-height: 41px; }
+.comp-info-line:empty { display: none !important; }
+/* 대시보드(관전)는 바로 아래 히어로가 붙는다 — 선 없이 간격만 */
+.dashboard-mode .comp-info-line { border-bottom: none; padding: 0 2px !important; margin: 2px 0 8px !important; min-height: 0; }
+
+/* ── 면: 왼쪽 종목 목록 · 표 · 빈 상태 = 흰 면 + 선 하나 ── */
+.callroom-matrix-panel, .record-matrix-panel { border-radius: var(--radius-lg); padding: 12px; }
+.gender-tab { box-shadow: none; border-radius: var(--radius-sm) var(--radius-sm) 0 0; border-bottom-width: 2px; }
+.matrix-section-title { border-bottom: 1px solid var(--line); border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--surface-1); }
+.data-table { border-radius: var(--radius-lg); }
+.data-table th { background: var(--surface-1); color: var(--text-muted); font-weight: 600; letter-spacing: .02em; border-bottom-color: var(--line); padding: 10px 12px; }
+.data-table td { padding: 10px 12px; border-bottom-color: var(--line); }
+.data-table tbody tr:hover { background: var(--surface-1); }
+.detail-placeholder { border-radius: var(--radius-lg); }
+.modal { border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
+.modal-header { background: var(--white); border-bottom-color: var(--line); }
+.heat-tabs { border-bottom-color: var(--line); align-items: center; }
+.heat-tab { font-size: 13px; padding: 8px 14px; border-bottom-width: 2px; }
+
+/* ── 작업 화면 뼈대 (소집실 · 기록입력) ───────────────────────────────
+     종목 머리(.ev-head)   왼쪽 = 성별 칩 · 종목 · 라운드   |   오른쪽 = 종목 도구(.ev-tools: 편성 → 검증 → 내보내기 → 보기, 모두 아웃라인)
+     입력 보조 줄(.ev-bar) 풍속 · 높이 추가 · 바코드 · 메모 — 목록 바로 위
+     조 탭 줄(.heat-tabs)  왼쪽 = 조   |   오른쪽 = 보기 전환 · 정렬(.seg)
+     끝 줄(.ev-actions)    왼쪽 = 되돌리기(초기화 · 완료 취소)   |   오른쪽 = 다음 단계(아웃라인) + 주 동작(타탄, 화면에 하나)
+   ─────────────────────────────────────────────────────────────────── */
+.ev-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-height: 52px; padding: 10px 16px; margin-bottom: 12px; background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.ev-head-title { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px; }
+.ev-head-title h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; word-break: keep-all; }
+.ev-head-title .ev-round { font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.ev-gender { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: #1a2a5e; }
+.ev-gender[data-g="F"] { background: #8E2A6B; }
+.ev-gender[data-g="X"] { background: #1F7A6D; }
+.ev-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+.ev-tools .btn { gap: 5px; }
+.ev-tools .ev-tools-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+.ev-tools:empty { display: none; }
+
+.ev-bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow); font-size: 13px; }
+.ev-bar-label { font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.ev-bar input[type="text"] { height: 36px; padding: 0 12px; border: 1px solid var(--gray); border-radius: var(--radius); background: var(--white); color: var(--text); font-size: 14px; font-weight: 600; outline: none; transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.ev-bar input[type="text"]:focus { border-color: var(--green); box-shadow: var(--ring); }
+.ev-bar .ev-bar-hint { font-size: 12px; color: var(--text-light); }
+.ev-hint { margin: -4px 2px 10px; font-size: 12px; color: var(--text-light); }   /* 입력 형식 안내 — 상자 없이 한 줄 */
+
+.ev-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow), var(--shadow-md); }
+.ev-actions-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }
+.ev-actions-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; justify-content: flex-end; }
+.ev-actions .btn { min-height: 36px; }
+.ev-actions .btn-primary { min-width: 104px; }
+.ev-actions .ev-actions-note { font-size: 12px; color: var(--text-light); }
+.ev-done { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--radius); background: var(--success-light); color: var(--success); font-size: 13px; font-weight: 700; white-space: nowrap; }
+/* 끝 줄은 목록이 길어도 늘 같은 자리(화면 아래 오른쪽)에 — 폰은 화면이 좁아 흐름에 둔다 */
+@media (min-width: 641px) { .ev-actions { position: sticky; bottom: 12px; z-index: 20; } }
+/* 손가락으로 누르는 기기: 끝 줄의 버튼은 44px (완료 · 저장은 가장 자주, 가장 조심해서 누르는 버튼이다) */
+@media (pointer: coarse) { .ev-actions .btn { min-height: 44px; padding-left: 16px; padding-right: 16px; } .ev-done { min-height: 44px; } }
+/* 종목 목록을 접어 둔 상태 표시는 채움 대신 진한 테두리 — 채움(타탄)은 끝 줄의 주 동작 하나 */
+.sb-toggle[aria-expanded="false"] { background: var(--white); color: var(--text); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+
+/* 보기 전환 · 정렬: 눌린 쪽이 흰 조각으로 올라오는 한 가지 모양 (예전엔 타탄 채움 · 회색 알약 · 아웃라인 버튼이 섞여 있었다) */
+.seg, .mode-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--gray-light); overflow: visible; }
+.seg-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-right: 6px; white-space: nowrap; }
+.seg button, .mode-btn { min-height: 28px; padding: 0 12px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.seg button:hover, .mode-btn:hover { color: var(--text); }
+.seg button.active, .seg button.on, .mode-btn.active { background: var(--white); color: var(--text); font-weight: 700; box-shadow: var(--shadow-sm); }
+@media (pointer: coarse) { .seg button, .mode-btn { min-height: 36px; padding: 0 14px; } }
+
+/* ── 소집실: 요약 한 줄 · 입력 줄 · 줄 동작 ── */
+.cr-summary { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 12px; background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.cr-stat { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.cr-stat b { font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+.cr-stat span { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.cr-stat.is-in b { color: var(--success); }
+.cr-stat.is-out b { color: var(--danger); }
+.cr-stat.is-wait b { color: var(--warning-text); }
+.cr-summary .cr-progress { flex: 1 1 180px; min-width: 140px; display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.cr-summary .cr-progress-bar { flex: 1; height: 6px; margin: 0; border-radius: 999px; background: var(--gray-light); }
+.cr-summary .cr-progress-label { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cr-progress-fill { background: var(--success); border-radius: 999px; }
+.cr-inputs, .barcode-section.cr-inputs { align-items: stretch; border-left: none; padding: 10px 14px; margin-bottom: 12px; }   /* 색 띠(왼쪽 타탄 선) 없이 */
+.cr-inputs .barcode-input-area input { padding: 0 12px; border-width: 1px; font-size: 14px; }
+.cr-scan { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; min-width: 0; }
+.cr-scan input[type="text"] { flex: 1; min-width: 0; }
+.cr-memo { display: flex; align-items: center; gap: 8px; flex: 1.4 1 320px; min-width: 0; }
+.cr-memo input[type="text"] { flex: 1; min-width: 0; font-weight: 500; }
+.cr-inputs .barcode-banner { flex: 1 1 100%; margin-top: 2px; }
+.barcode-banner.success { background: var(--success-light); color: var(--success); border-left-color: var(--success); }
+/* 출석 = 초록, 결석 = 크림슨, 미확인 = 주의. 예전엔 출석 줄이 타탄 연한 바탕(분홍)이라 결석과 같은 붉은 계열로 보였다 */
+.row-checked-in { background-color: #F4F9F6 !important; }
+.row-checked-in:hover { background-color: #EAF4EE !important; }
+.row-no-show { background-color: #FCF3F4 !important; }
+.row-no-show:hover { background-color: #F9E3E5 !important; }
+.status-checked_in { background: var(--success-light); color: var(--success); }
+.btn-ok { background: var(--white); color: var(--success); border-color: var(--success-line); }
+.btn-ok:hover:not(:disabled) { background: var(--success-light); border-color: var(--success); color: var(--success); }
+.btn-ghost.is-danger { color: var(--danger); }
+.btn-ghost.is-danger:hover:not(:disabled) { background: var(--danger-light); color: var(--danger); }
+.cr-row-actions { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.data-table th.col-actions, .data-table td.col-actions { text-align: right; white-space: nowrap; }
+.data-table td.col-left, .data-table th.col-left { text-align: left; }
+.data-table td.col-sub { font-size: 12px; color: var(--text-muted); }
+
+/* 폰(640px 이하): 종목 도구는 한 줄로 밀어 보고, 명단은 줄 = 카드. 예전엔 표가 화면보다 넓어 상태 · 처리 칸이 잘려 출석을 누를 수 없었다 */
+@media (max-width: 640px) {
+    .ev-head { padding: 10px 12px; }
+    .ev-tools { margin-left: 0; flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    .ev-tools::-webkit-scrollbar { display: none; }
+    .ev-tools .btn { flex: none; }
+    .ev-actions { padding: 10px; }
+    .ev-actions-left, .ev-actions-right { flex: 1 1 auto; }
+    .cr-summary { gap: 6px 16px; padding: 10px 12px; }
+    .cr-summary .cr-progress { flex: 1 1 100%; margin-left: 0; }
+    /* 자식 선택자(>)로만 건다 — 계주의 펼친 주자 명단처럼 줄 안에 들어 있는 표는 그대로 표여야 한다 */
+    .cr-table, .cr-table > tbody { display: block; width: 100%; }
+    .cr-table > thead { display: none; }
+    /* 상태 칩(윗줄)과 처리 버튼(아랫줄)이 같은 칸을 쓰면 버튼 폭만큼 이름 칸이 좁아진다(계주는 버튼이 셋) → 처리 버튼은 두 칸에 걸치고, 이름도 그 앞칸까지 쓴다 */
+    .cr-table > tbody > tr { display: grid; grid-template-columns: 44px auto auto minmax(0, 1fr) auto auto; grid-template-areas: "bib name name name name status" "no fed group team actions actions"; column-gap: 6px; row-gap: 2px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .cr-table > tbody > tr:last-child { border-bottom: none; }
+    .cr-table > tbody > tr > td { display: block; padding: 0; border: none; text-align: left; white-space: normal; min-width: 0; }
+    .cr-table > tbody > tr > td.col-bib { grid-area: bib; font-size: 16px; }
+    .cr-table > tbody > tr > td.col-no { grid-area: no; font-size: 12px; color: var(--text-muted); }
+    .cr-table > tbody > tr > td.col-no:not(:empty)::before { content: 'No. '; }
+    .cr-table > tbody > tr > td.col-name { grid-area: name; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cr-table > tbody > tr > td.col-team { grid-area: team; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cr-table > tbody > tr > td.col-status { grid-area: status; justify-self: end; }
+    .cr-table > tbody > tr > td.col-actions { grid-area: actions; justify-self: end; }
+    .cr-table > tbody > tr > td.col-fed { grid-area: fed; }       /* 합동 종목: 어느 대회 선수인지 */
+    .cr-table > tbody > tr > td.col-group { grid-area: group; }   /* A · B 그룹 */
+    .cr-table > tbody > tr > td.col-barcode { display: none; }    /* 바코드 값은 스캐너가 읽는다 — 폰 화면에서는 뺀다 */
+    .cr-table > tbody > tr.relay-member-row { display: block; padding: 0; }   /* 계주: 펼친 주자 명단은 카드 아래 한 칸 (숨김은 인라인 display:none 이 맡는다) */
+    .cr-table > tbody > tr.relay-member-row > td { display: block; }
+}
+
+/* ── 기록입력: 풍속 · 높이 줄은 입력 보조 줄 한 모양, 안내는 상자 없이 한 줄 ── */
+.wind-input-bar, .wind-input-bar-large, .height-controls { background: var(--white) !important; border: none !important; border-radius: var(--radius-lg) !important; box-shadow: var(--shadow); padding: 10px 14px !important; margin-bottom: 12px; gap: 8px 10px; }
+.wind-input-bar-large input, .height-controls input { border-width: 1px !important; border-color: var(--gray) !important; border-radius: var(--radius) !important; height: 36px; }
+.wind-input-bar-large input:focus, .height-controls input:focus { border-color: var(--green) !important; box-shadow: var(--ring); outline: none; }
+.track-hint { background: transparent; border: none; padding: 0 2px; margin: -4px 0 10px; color: var(--text-light); font-size: 12px; }
+.parent-link-bar { margin-bottom: 10px; }
+.qual-panel { border: none; border-left: none; border-radius: var(--radius-lg); box-shadow: var(--shadow); }

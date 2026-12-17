@@ -6,7 +6,7 @@
  *     → <출력 폴더>/<화면>.png · report.json, 화면마다 한 줄 요약을 찍는다. 마지막 줄이 전체 합계.
  *   화면: 관전(폰 390 · 360, PC 1440) · 운영(태블릿 1180, PC) · 관리자 전 화면과 하위 탭 · 방송 오버레이 — 67장. 브라우저 시계는 12:14 로 고정(LIVE/NEXT 판정이 늘 같게).
  *   재는 것(보이는 글자 기준, 화면 3장 높이까지):
- *     <12px   12px 미만 글자 수 — 0 이어야 한다(§1, 방송 오버레이 제외)
+ *     <12px   12px 미만 글자 수 — 0 이어야 한다(§1, 방송 오버레이 제외). 대시보드 종목 줄의 칩·라운드 버튼(미세 단계 10~11px, 2026-12-18)은 chip 으로 따로 센다
  *     off     6단계(12·13·14·16·20·28) 밖의 크기 — 참고(브랜드 글자 · 키패드 숫자 · 전광판은 예외)
  *     contrast 대비 4.5:1(큰 글자 3:1) 미만 — 그라데이션·이미지 위는 못 잰다
  *     taps    폰에서 40px 미만 터치 대상 — 참고
@@ -18,8 +18,11 @@
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const puppeteer = require('puppeteer');
-const [,, DBP, IDSP, OUT, FILTER = '', PORT_ARG = '3360'] = process.argv;
-if (!DBP || !IDSP || !OUT) { console.error('usage: node scripts/design/audit.js <sqlite> <ids.json> <출력 폴더> [이름 필터 정규식] [포트]'); process.exit(1); }
+const [,, DBP0, IDSP, OUT0, FILTER = '', PORT_ARG = '3360'] = process.argv;
+if (!DBP0 || !IDSP || !OUT0) { console.error('usage: node scripts/design/audit.js <sqlite> <ids.json> <출력 폴더> [이름 필터 정규식] [포트]'); process.exit(1); }
+// 서버는 저장소 폴더에서 뜬다 — 상대 경로를 그대로 넘기면 저장소 안에 빈 DB 가 새로 생기고 화면이 전부 비어 찍힌다. 절대 경로로 바꾸고, 없는 파일이면 멈춘다.
+const DBP = path.resolve(DBP0), OUT = path.resolve(OUT0);
+if (!fs.existsSync(DBP)) { console.error('DB 파일이 없습니다: ' + DBP + ' — 먼저 node scripts/design/seed.js 로 만드세요'); process.exit(1); }
 const ids = JSON.parse(fs.readFileSync(IDSP, 'utf8'));
 const PORT = Number(PORT_ARG), BASE = `http://localhost:${PORT}`, ADMIN = 'testadmin1234';
 const DESK = { width: 1440, height: 900, deviceScaleFactor: 1 };
@@ -96,7 +99,9 @@ const AUDIT = (isPhone) => {
     const bgOf = el => { const layers = []; let a = el, img = false; while (a) { const cs = getComputedStyle(a); if (cs.backgroundImage && cs.backgroundImage !== 'none') img = true; const c = parseC(cs.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; } a = a.parentElement; } let base = { r: 255, g: 255, b: 255, a: 1 }; for (let i = layers.length - 1; i >= 0; i--) base = over(layers[i], base); return { c: base, img }; };
     const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
     const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
-    const out = { wrapped: {}, clipped: {}, fonts: {}, small: {}, offscale: {}, contrast: {}, taps: {}, radii: {}, btnH: {}, btnFill: {}, glyphs: {}, families: {}, colors: {}, hOverflow: document.documentElement.scrollWidth - innerWidth, beyond: {}, textNodes: 0 };
+    // 미세 단계(§1): 대시보드 종목 줄(.matrix-table tr[data-row-gender])의 칩 · 라운드 버튼만 10~11px 를 쓴다
+    const CHIP = '.matrix-table .card-chip, .matrix-table .status-badge, .matrix-table .round-btn, .matrix-table .gender-badge, .matrix-table .spot-chip, .matrix-table .ico-callroom, .matrix-table .div-chip';
+    const out = { chips: 0, wrapped: {}, clipped: {}, fonts: {}, small: {}, offscale: {}, contrast: {}, taps: {}, radii: {}, btnH: {}, btnFill: {}, glyphs: {}, families: {}, colors: {}, hOverflow: document.documentElement.scrollWidth - innerWidth, beyond: {}, textNodes: 0 };
     const BAN = /[⚠⭐♂♀※①-⑳▼▲○●★☆▶◀↗×•├└☰✖✕❌✔✅➡←-↓\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n;
@@ -108,7 +113,7 @@ const AUDIT = (isPhone) => {
         const cs = getComputedStyle(el); const fs = Math.round(parseFloat(cs.fontSize) * 10) / 10;
         out.textNodes++; bump(out.fonts, fs);
         const key = selOf(el);
-        if (fs < 12) { (out.small[key] = out.small[key] || { fs, n: 0, ex: t.slice(0, 24) }).n++; }
+        if (fs < 12) { if (el.closest(CHIP)) out.chips++; else (out.small[key] = out.small[key] || { fs, n: 0, ex: t.slice(0, 24) }).n++; }
         else if (!SCALE.has(fs)) { (out.offscale[key] = out.offscale[key] || { fs, n: 0, ex: t.slice(0, 24) }).n++; }
         bump(out.families, cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
         const fg = parseC(cs.color); const bg = bgOf(el);
@@ -127,7 +132,9 @@ const AUDIT = (isPhone) => {
     for (const el of document.querySelectorAll('button, .btn, th, [class*="chip"], [class*="badge"], [class*="tag"], [class*="pill"], [class*="-tab"], [class*="tab-"], [class*="label"]')) {
         if (el.children.length > 3 || !isVis(el)) continue; const txt = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!txt || txt.length > 30) continue;
         const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight * 3) continue;
-        const range = document.createRange(); range.selectNodeContents(el); const tops = new Set(); for (const q of range.getClientRects()) if (q.width > 1 && q.height > 1) tops.add(Math.round(q.top / 6));
+        // 줄 수: 글자 조각들의 위쪽 좌표를 줄 높이의 0.7배 간격으로 묶는다 — 아이콘과 글자가 한 줄에 있을 때(위치가 2~3px 다르다) 두 줄로 세지 않게
+        const range = document.createRange(); range.selectNodeContents(el); const ys = []; for (const q of range.getClientRects()) if (q.width > 1 && q.height > 1) ys.push(q.top + q.height / 2);
+        ys.sort((x, y) => x - y); const gap = Math.max(8, parseFloat(getComputedStyle(el).fontSize) * 0.7); const tops = new Set(); let last = -1e9; for (const y of ys) { if (y - last > gap) tops.add(y); last = y; }
         if (tops.size >= 2 && el.querySelectorAll('br, div, p').length === 0) { const k = selOf(el); (out.wrapped[k] = out.wrapped[k] || { n: 0, ex: txt.slice(0, 20) }).n++; }
         const cs = getComputedStyle(el); if ((cs.overflowX === 'hidden' || cs.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis') { const k = selOf(el); (out.clipped[k] = out.clipped[k] || { n: 0, ex: txt.slice(0, 20) }).n++; }
     }
@@ -138,7 +145,7 @@ const AUDIT = (isPhone) => {
         bump(out.radii, rad);
     }
     const topN = (o, n, by) => Object.entries(o).sort((a, b) => (by ? by(b[1]) - by(a[1]) : b[1] - a[1])).slice(0, n);
-    return { wrapped: topN(out.wrapped, 30, v => v.n), clipped: topN(out.clipped, 20, v => v.n), textNodes: out.textNodes, hOverflow: out.hOverflow, fonts: out.fonts, families: topN(out.families, 6), colors: topN(out.colors, 14), radii: topN(out.radii, 12), btnH: topN(out.btnH, 12), btnFill: topN(out.btnFill, 10),
+    return { chips: out.chips, wrapped: topN(out.wrapped, 30, v => v.n), clipped: topN(out.clipped, 20, v => v.n), textNodes: out.textNodes, hOverflow: out.hOverflow, fonts: out.fonts, families: topN(out.families, 6), colors: topN(out.colors, 14), radii: topN(out.radii, 12), btnH: topN(out.btnH, 12), btnFill: topN(out.btnFill, 10),
         small: topN(out.small, 30, v => v.n), offscale: topN(out.offscale, 30, v => v.n), contrast: topN(out.contrast, 25, v => v.n), taps: topN(out.taps, 25, v => v.n), glyphs: topN(out.glyphs, 20, v => v.n), beyond: topN(out.beyond, 10) };
 };
 
@@ -176,8 +183,8 @@ const AUDIT = (isPhone) => {
     const rp = path.join(OUT, 'report.json'); let prev = {}; try { prev = JSON.parse(fs.readFileSync(rp, 'utf8')); } catch (e) {}
     const all = { ...prev, ...report };
     fs.writeFileSync(rp, JSON.stringify(all, null, 1));
-    const sum = (v, k) => (v[k] || []).reduce((x, [, o]) => x + (o.n || 0), 0); const tot = { text: 0, small: 0, contrast: 0, wrapped: 0, clipped: 0, hov: 0 };
-    for (const [name, v] of Object.entries(all)) { if (!v.fonts) continue; tot.text += v.textNodes; if (!/overlay/.test(name)) tot.small += sum(v, 'small'); tot.contrast += sum(v, 'contrast'); tot.wrapped += sum(v, 'wrapped'); tot.clipped += sum(v, 'clipped'); tot.hov += Math.max(0, v.hOverflow || 0); }
-    console.log(`합계: 화면 ${Object.keys(all).length} · 글자 ${tot.text} · 12px 미만 ${tot.small} · 대비 부족 ${tot.contrast} (${tot.text ? (tot.contrast / tot.text * 100).toFixed(1) : 0}%) · 꺾임 ${tot.wrapped} · 잘림 ${tot.clipped} · 가로 넘침 ${tot.hov}px`);
+    const sum = (v, k) => (v[k] || []).reduce((x, [, o]) => x + (o.n || 0), 0); const tot = { text: 0, small: 0, chips: 0, contrast: 0, wrapped: 0, clipped: 0, hov: 0 };
+    for (const [name, v] of Object.entries(all)) { if (!v.fonts) continue; tot.text += v.textNodes; if (!/overlay/.test(name)) tot.small += sum(v, 'small'); tot.chips += v.chips || 0; tot.contrast += sum(v, 'contrast'); tot.wrapped += sum(v, 'wrapped'); tot.clipped += sum(v, 'clipped'); tot.hov += Math.max(0, v.hOverflow || 0); }
+    console.log(`합계: 화면 ${Object.keys(all).length} · 글자 ${tot.text} · 12px 미만 ${tot.small} (칩 ${tot.chips} 따로) · 대비 부족 ${tot.contrast} (${tot.text ? (tot.contrast / tot.text * 100).toFixed(1) : 0}%) · 꺾임 ${tot.wrapped} · 잘림 ${tot.clipped} · 가로 넘침 ${tot.hov}px`);
     process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

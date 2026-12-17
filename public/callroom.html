@@ -24,15 +24,17 @@
     </header>
 
     <main class="main-content">
-        <div class="page-title-bar" style="display:flex;align-items:center;gap:12px;">
+        <!-- 페이지 줄: 뒤로 · 제목 | 페이지 도구(대회 전체에 걸친 것). 이 화면의 주 동작(소집 완료)은 종목의 끝 줄에 있다 — docs/DESIGN_SYSTEM.md §4 -->
+        <div class="page-title-bar">
             <a href="/dashboard.html" class="back-link">대시보드</a>
-            <h2>소집실 <span class="page-sub"></span></h2>
-            <button class="btn btn-primary" style="margin-left:auto;white-space:nowrap;" onclick="openBatchCallroom()"><span id="cr-batch-ic"></span>일괄 소집</button>
+            <h2>소집실</h2>
+            <div class="page-tools" id="page-tools">
+                <button class="btn btn-outline" onclick="openBatchCallroom()" title="여러 종목의 소집을 한 번에 알립니다"><span id="cr-batch-ic"></span>일괄 소집</button>
+            </div>
         </div>
 
         <!-- Single-line competition info -->
-        <div class="comp-info-line" id="comp-info-bar" style="display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--bg-dark);border-radius:6px;font-size:13px;margin-bottom:16px;flex-wrap:wrap;">
-        </div>
+        <div class="comp-info-line" id="comp-info-bar"></div>
 
         <!-- Dashboard layout: left matrix + right detail -->
         <div class="callroom-dashboard">

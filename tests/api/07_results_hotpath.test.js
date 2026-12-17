@@ -107,7 +107,9 @@ describe('POST /api/results/upsert — hot-path', () => {
         await db.run('INSERT INTO heat_entry (heat_id, event_entry_id, lane_number) VALUES (?,?,7)', fx.heatId, ee);
         const rs = await Promise.all(Array.from({ length: 20 }, (_, i) =>
             request(app).post('/api/results/upsert').set('x-admin-key', 'testopkey').send({ heat_id: fx.heatId, event_entry_id: ee, time_seconds: 11 + i / 100 })));
-        expect(rs.every(r => r.status === 200)).toBe(true);
+        // 실패하면 무엇이 돌아왔는지 보이게(2026-12-18): 전체 테스트 6회 중 1회 이 단정이 실패했는데 true/false 만 찍혀 원인을 알 수 없었다
+        //   — 우리 라우트의 오류(500 · 409)인지, 다른 프로그램이 받은 응답(401 · 404, tests/setup/test-env.js 의 포트 겹침)인지 여기서 갈린다
+        expect(rs.filter(r => r.status !== 200).map(r => r.status + ' ' + JSON.stringify(r.body).slice(0, 120))).toEqual([]);
         const rows = await db.all('SELECT * FROM result WHERE heat_id=? AND event_entry_id=?', fx.heatId, ee);
         expect(rows.length).toBe(1);
     });

@@ -115,8 +115,8 @@
         .seg-toggle button.on { background:var(--gray-light); color:var(--text); font-weight:800; }
         .sort-row { display:flex; justify-content:flex-end; align-items:center; margin:0 0 6px; }
         .sort-row .sort-lbl { font-size:12px; color:#6B6862; margin-right:6px; }
-        .gender-tabs-bar { display:flex; gap:0; background:var(--white); padding:8px 0; border-bottom:2px solid var(--gray); }
-        .gender-tab-btn { flex:1; padding:10px 0; text-align:center; font-size:14px; font-weight:800; border:none; cursor:pointer; border-bottom:3px solid transparent; transition:all .15s; background:none; letter-spacing:0.5px; }
+        .gender-tabs-bar { display:flex; gap:0; background:var(--white); padding:8px 0; border-bottom:1px solid var(--line); }
+        .gender-tab-btn { flex:1; padding:10px 0; text-align:center; font-size:14px; font-weight:700; border:none; cursor:pointer; border-bottom:2px solid transparent; transition:all .15s; background:none; letter-spacing:0.5px; }
         .gender-tab-btn[data-gender="ALL"] { color:#4A4743; }
         .gender-tab-btn[data-gender="M"] { color:#1a2a5e; }
         .gender-tab-btn[data-gender="F"] { color:#8E2A6B; }
@@ -155,7 +155,7 @@
         .fav-toggle .fav-knob { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
         .fav-toggle.on { background:#C24A2E; }
         .fav-toggle.on .fav-knob { left:18px; }
-        .round-btn { display:inline-block; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:700; text-decoration:none; cursor:pointer; transition:all .12s; }
+        .round-btn { display:inline-block; padding:4px 8px; border-radius:6px; font-size:var(--fs-chip-lg); font-weight:700; text-decoration:none; cursor:pointer; transition:all .12s; }
         .round-btn.btn-wait { background:#F1EFEA; color:#6B6862; cursor:default; }
         .round-btn.btn-summon { background:#F6E4DF; color:#A63E26; }
         .round-btn.btn-summon:hover { background:#EFC9BF; }
@@ -166,8 +166,8 @@
         .admin-toggle { position:fixed; bottom:16px; right:16px; z-index:100; }
         .result-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:500; align-items:center; justify-content:center; }
         .result-overlay.show { display:flex; }
-        .result-panel { background:var(--white); border-radius:var(--radius-lg); width:90vw; max-width:800px; max-height:85vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 8px 32px rgba(0,0,0,.18); }
-        .result-panel-header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:var(--white); border-bottom:2px solid var(--gray); flex-shrink:0; position:sticky; top:0; z-index:10; }
+        .result-panel { background:var(--white); border-radius:var(--radius-xl); width:90vw; max-width:800px; max-height:85vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--shadow-lg); }
+        .result-panel-header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:var(--white); border-bottom:1px solid var(--line); flex-shrink:0; position:sticky; top:0; z-index:10; }
         .result-panel-header h3 { margin:0; font-size:16px; font-weight:800; letter-spacing:0.3px; }
         /* 결과·LIVE 창 제목: 두 줄로 고정 — 위 줄 (LIVE 칩 +) 성별, 아래 줄 종목·라운드. 폰에서 '남자'만 다음 줄로 떨어지던 것 */
         .rp-title { display:flex; flex-direction:column; gap:2px; min-width:0; }
@@ -211,7 +211,7 @@
                 background:var(--white);
                 border:1px solid #E4E1DA;
                 border-radius:12px;
-                box-shadow:0 1px 3px rgba(0,0,0,.05);
+                box-shadow:none;   /* 선 하나로 충분하다 — 그림자까지 겹치면 카드가 둥둥 떠 보인다 (틀 2 ① 조용한 면) */
                 margin-bottom:6px;
                 padding:6px 10px;
                 position:relative;   /* 알림 토글 우상단 고정 기준 */
@@ -256,7 +256,7 @@
                → 라벨 숨겨 카드 한 줄 더 낮춤. 일반(뷰어) 모드는 버튼이 상태(대기/
                LIVE/결과)만 보여주므로 라벨 유지(어떤 라운드인지 식별 필요). */
             .matrix-table.matrix-display td::before { content:none; }
-            .matrix-table td .round-btn { font-size:12px; padding:5px 6px; }
+            .matrix-table td .round-btn { font-size:var(--fs-chip); padding:5px 6px; }
             /* 알림 토글 — 칩 흐름에서 완전히 빼서 카드 우상단 고정(높이 안 늘림). 일반 td 규칙 뒤에 !important 로 확실히 적용 */
             .matrix-table td.fav-cell {
                 position:absolute !important; top:7px; right:10px;
@@ -292,7 +292,7 @@
         /* ═══════════════════════════════════════════════════════════════
            Phase 1 — 툴바(검색+진행중) · 상태배지 · 알림 토글 재구성 · 외부링크
            ═══════════════════════════════════════════════════════════════ */
-        #dash-toolbar { background:var(--white); border-bottom:1px solid var(--gray); }
+        #dash-toolbar { background:var(--white); border-bottom:1px solid var(--line); }
         #filter-bar { display:flex; align-items:center; gap:10px; position:relative; }
         /* 필터 줄은 스크롤 영역 안에서 sticky — 대회명·히어로 카드는 올라가고 이 줄만 남는다 */
         .dash-toolbar-sticky { position:sticky; top:0; z-index:40; background:var(--bg); }
@@ -333,9 +333,9 @@
         /* 태극기·상태 칩·시간 칩은 한 덩어리 — 폰에서 이름이 길면 칩 하나만 떨어지지 않고 덩어리째 다음 줄로 (혼성 4X400mR(Mixed) 카드) */
         .name-tail { display:inline-flex; align-items:center; white-space:nowrap; vertical-align:middle; }
         /* 우리 선수 상태 칩 — 태극기 옆: 진출(초록) · 탈락(회색 작게) · 최종 순위(메달 원/회색) */
-        .spot-chip { display:inline-block; margin-left:5px; padding:1.5px 7px 2.5px; border-radius:9px; font-size:12px; font-weight:800; line-height:1.2; vertical-align:middle; white-space:nowrap; }
+        .spot-chip { display:inline-block; margin-left:5px; padding:1.5px 7px 2.5px; border-radius:9px; font-size:var(--fs-chip-lg); font-weight:800; line-height:1.2; vertical-align:middle; white-space:nowrap; }
         .spot-chip.q { background:#E3F1E8; color:#17723F; border:1px solid #B9DCC6; }
-        .spot-chip.out { background:#f1efe9; color:#6B6862; border:1px solid #e2ddd2; font-weight:600; font-size:12px; }
+        .spot-chip.out { background:#f1efe9; color:#6B6862; border:1px solid #e2ddd2; font-weight:600; font-size:var(--fs-chip); }
         .spot-chip.place { background:#eef0f4; color:#4A4743; border:1px solid #d9dde5; }
         .spot-chip-wrap { display:inline-flex; align-items:center; gap:3px; margin-left:5px; vertical-align:middle; }
         /* 기록 옆 태그 — 신기록(WR·AR·GR·NR)은 채움, PB·SB 는 초록 */
@@ -397,13 +397,13 @@
         /* 상태 배지 — 예정 / ● 진행 중 / 종료 (모든 카드에 1개) */
         /* 종목명 옆 칩 묶음(상태 · Day · 시간 · Call Room): 같은 높이·글자크기, 칩 사이 8px */
         .card-chips { display:inline-flex; align-items:center; gap:8px; margin-left:10px; vertical-align:middle; }
-        .card-chip { display:inline-block; font-size:12px; font-weight:700; line-height:1.4; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+        .card-chip { display:inline-block; font-size:var(--fs-chip); font-weight:700; line-height:1.4; padding:2px 7px; border-radius:999px; white-space:nowrap; }
         .card-chip.chip-day { color:#5F5C56; background:#F1EFEA; border:1px solid #E4E1DA; font-weight:600; letter-spacing:.2px; padding-top:1.5px; padding-bottom:2.5px; }
         .card-chip.chip-time { border:1px solid transparent; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
-        .card-chips .ico-callroom { margin-left:0; font-size:12px; padding:2px 7px; border-radius:999px; line-height:1.4; }
+        .card-chips .ico-callroom { margin-left:0; font-size:var(--fs-chip); padding:2px 7px; border-radius:999px; line-height:1.4; }
         @media (max-width:640px) { .card-chips { flex-wrap:wrap; gap:6px; margin-left:8px; } }
-        .status-badge { display:inline-block; vertical-align:middle; font-size:12px; font-weight:800; letter-spacing:.2px; padding:1.5px 7px 2.5px; border-radius:999px; white-space:nowrap; line-height:1.4; }
-        .status-badge.status-live { color:#17723F; background:#E3F1E8; border:1px solid #B9DCC6; }
+        .status-badge { display:inline-block; vertical-align:middle; font-size:var(--fs-chip); font-weight:800; letter-spacing:.2px; padding:1.5px 7px 2.5px; border-radius:999px; white-space:nowrap; line-height:1.4; }
+        .status-badge.status-live { color:#A63E26; background:#F6E4DF; border:1px solid #EFC9BF; }   /* 진행 중 = 타탄 한 색(히어로 · LIVE 버튼과 같은 신호) — 초록 칩과 섞이지 않게 (틀 2) */
         .status-badge.status-live::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; margin-right:4px; vertical-align:1px; }
         .status-badge.status-done { color:#5F5C56; background:#F1EFEA; border:1px solid #E4E1DA; }
         .status-badge.status-upcoming { color:#A63E26; background:#F6E4DF; border:1px solid #EFC9BF; }

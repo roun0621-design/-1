@@ -51,6 +51,17 @@
         chevronLeft:'<path d="M30 12L18 24l12 12"/>',
         chevronUp:'<path d="M12 30l12-12 12 12"/>',
         flag:    '<path d="M12 42V7"/><path d="M12 9h24l-6 8 6 8H12"/>',
+        // 종목 도구 · 끝 줄 (틀 2, 2026-12-18)
+        plus:    '<path d="M24 10v28M10 24h28"/>',
+        print:   '<path d="M14 18V6h20v12"/><rect x="6" y="18" width="36" height="18" rx="4"/><path d="M14 30h20v12H14z"/>',
+        expand:  '<path d="M8 18V8h10M40 18V8H30M8 30v10h10M40 30v10H30"/>',
+        edit:    '<path d="M8 40l3-11L32 8l8 8-21 21z"/><path d="M27 13l8 8"/>',
+        users:   '<circle cx="18" cy="16" r="7"/><path d="M5 40c0-8 6-13 13-13s13 5 13 13"/><path d="M31 10a7 7 0 0 1 0 13M36 28c5 2 8 6 8 12"/>',
+        sheet:   '<rect x="6" y="8" width="36" height="32" rx="5"/><path d="M6 18h36M6 29h36M19 8v32"/>',
+        shield:  '<path d="M24 5l15 6v11c0 10-6 17-15 21-9-4-15-11-15-21V11z"/><path d="M17 24l5 5 9-10"/>',
+        video:   '<rect x="5" y="12" width="26" height="24" rx="5"/><path d="M31 21l12-7v20l-12-7z"/>',
+        save:    '<path d="M8 8h26l6 6v26H8z"/><path d="M15 8v11h16V8M15 40V28h18v12"/>',
+        award:   '<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-6 11 6-4-15"/>',
     };
     function esc(s) { return String(s).replace(/"/g, '&quot;'); }
     function svg(name, opts) {

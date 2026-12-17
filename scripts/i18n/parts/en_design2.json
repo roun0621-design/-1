@@ -1,0 +1,13 @@
+{
+  "인쇄 시 종목 제목 하단에 큰 글씨로 출력됩니다": "Printed in large type under the event title",
+  "처리": "Action",
+  "기록 입력 모드 (스몰넘버 순서)": "Entry mode (by hip number)",
+  "새 계정 추가": "Add account",
+  "화면과 문서에 찍히는 이름 · 기간 · 장소": "Name, dates and venue shown on screens and documents",
+  "다른 언어 이름": "Names in other languages",
+  "영어 · 일본어 화면에 보이는 대회명. 비우면 한국어 이름이 그대로 보입니다": "Competition name on the English and Japanese screens. Left empty, the Korean name is shown",
+  "진행 상태 · 홈 화면 노출 · 운영 방식": "Status, home page visibility and operating mode",
+  "연맹 · 부 · 시리즈(대회기록 연결)": "Federation, division and series (links meet records)",
+  "대시보드의 '영상' 버튼으로 열리는 대표 영상": "Main video opened by the Video button on the dashboard",
+  "여러 종목의 소집을 한 번에 알립니다": "Announce the call for several events at once"
+}
