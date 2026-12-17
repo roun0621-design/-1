@@ -137,7 +137,9 @@ function parseDbTimestampMs(v) {
 
 // ---- Auto Backup System ----
 const backupS3 = require('./lib/backupS3');   // 오프사이트(S3) 복제 — 미설정 시 no-op
-const BACKUP_DIR = path.join(__dirname, 'backups');
+// BACKUP_DIR 환경변수로 바꿀 수 있다 — 테스트와 화면 측정 도구는 임시 폴더를 준다(예전엔 npm test 를 돌릴 때마다 저장소의 backups/ 에
+//   지워지지 않는 종료 스냅샷(backup_final<대회id>_…)이 하나씩 남았다). 운영은 값을 주지 않으므로 그대로 <저장소>/backups.
+const BACKUP_DIR = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(__dirname, 'backups');
 if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
 const BACKUP_MAX_DAYS = 7;
 

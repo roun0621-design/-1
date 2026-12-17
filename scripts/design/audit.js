@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FAKE_NOW = (() => { const d = new Date(); d.setHours(12, 14, 0, 0); return d.getTime(); })();
 
 async function startServer() {
-    const env = { ...process.env, SQLITE_PATH: path.resolve(DBP), DB_BACKEND: 'sqlite', PORT: String(PORT), NODE_ENV: 'test', ADMIN_PW: ADMIN, OPERATION_KEY: 'testopkey', INTL_SYNC: 'off', AUTH_RATE_LIMIT_MAX: '5000', RATE_LIMIT_MAX: '100000' };
+    const env = { ...process.env, BACKUP_DIR: path.join(OUT, 'backups'), SQLITE_PATH: path.resolve(DBP), DB_BACKEND: 'sqlite', PORT: String(PORT), NODE_ENV: 'test', ADMIN_PW: ADMIN, OPERATION_KEY: 'testopkey', INTL_SYNC: 'off', AUTH_RATE_LIMIT_MAX: '5000', RATE_LIMIT_MAX: '100000' };
     const p = spawn('node', ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const log = fs.createWriteStream(path.join(OUT, 'server.log')); p.stdout.pipe(log); p.stderr.pipe(log);
     for (let i = 0; i < 60; i++) { try { const r = await fetch(BASE + '/api/health'); if (r.ok) return p; } catch (e) {} await sleep(500); }

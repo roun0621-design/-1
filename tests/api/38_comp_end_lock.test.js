@@ -59,7 +59,7 @@ describe('관리자 · 진행 중 대회 · 면제 경로', () => {
 // 파일 백업은 SQLite 전용 (PG 는 RDS 스냅샷) — PG 경로 실행에서는 건너뛴다
 describe.skipIf((process.env.TEST_DB_BACKEND || '').toLowerCase() === 'postgres')('백업', () => {
     const fs = require('fs'), path = require('path');
-    const BK = path.join(__dirname, '..', '..', 'backups');
+    const BK = process.env.BACKUP_DIR || path.join(__dirname, '..', '..', 'backups');   // 테스트는 임시 폴더(tests/setup/global-setup.js)
     const made = [];
     afterAll(() => { for (const f of made) { try { fs.unlinkSync(path.join(BK, f)); } catch (e) {} } });
     it('대회를 종료하면 영구 스냅샷(final<대회id>)이 남는다', async () => {

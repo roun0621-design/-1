@@ -19,6 +19,9 @@ module.exports = async function () {
     const testDbPath = path.join(tmpDir, 'test_competition.db');
 
     process.env.SQLITE_PATH = testDbPath;
+    // 백업 폴더도 격리(2026-12-18): 서버가 부팅 · 대회 종료 · 대회 삭제 때 만드는 백업 파일이 저장소의 backups/ 에 쌓이지 않게.
+    //   (종료 스냅샷은 '영구 보관'이라 테스트를 돌릴 때마다 하나씩 남아 이 맥에 143개 · 87MB 가 쌓여 있었다)
+    process.env.BACKUP_DIR = path.join(tmpDir, 'backups');
     process.env.DB_BACKEND = 'sqlite';      // 명시적 강제 (postgres 환경 충돌 방지)
     // PostgreSQL 경로 검증: TEST_DB_BACKEND=postgres TEST_DATABASE_URL=postgres://user@host:port/<템플릿DB> npm test
     //   템플릿 DB 에 db/schema.pg.sql 이 적용돼 있어야 한다. 파일마다 템플릿에서 DB 를 복제해 쓴다(tests/setup/test-env.js).
